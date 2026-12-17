@@ -1,0 +1,27 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated icon" clip-path="url(#clip0_0_1)">
+<g id="cobalt-tile">
+<path id="Vector" d="M50 0H14C6.26801 0 0 6.26801 0 14V50C0 57.732 6.26801 64 14 64H50C57.732 64 64 57.732 64 50V14C64 6.26801 57.732 0 50 0Z" fill="#2455DB"/>
+</g>
+<g id="transaction-trail">
+<path id="Vector_2" d="M19 16L45 26L19 38L45 48" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<g id="origin-node">
+<path id="Vector_3" d="M19 21C21.7614 21 24 18.7614 24 16C24 13.2386 21.7614 11 19 11C16.2386 11 14 13.2386 14 16C14 18.7614 16.2386 21 19 21Z" fill="white"/>
+</g>
+<g id="second-node">
+<path id="Vector_4" d="M45 31C47.7614 31 50 28.7614 50 26C50 23.2386 47.7614 21 45 21C42.2386 21 40 23.2386 40 26C40 28.7614 42.2386 31 45 31Z" fill="white"/>
+</g>
+<g id="third-node">
+<path id="Vector_5" d="M19 43C21.7614 43 24 40.7614 24 38C24 35.2386 21.7614 33 19 33C16.2386 33 14 35.2386 14 38C14 40.7614 16.2386 43 19 43Z" fill="white"/>
+</g>
+<g id="terminal-node">
+<path id="Vector_6" d="M45 53.5C48.0376 53.5 50.5 51.0376 50.5 48C50.5 44.9624 48.0376 42.5 45 42.5C41.9624 42.5 39.5 44.9624 39.5 48C39.5 51.0376 41.9624 53.5 45 53.5Z" fill="#35E0CC"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="64" height="64" fill="white"/>
+</clipPath>
+</defs>
+</svg>

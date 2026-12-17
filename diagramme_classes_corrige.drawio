@@ -1,0 +1,129 @@
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="bowgqGytUHooLofSf90c" name="Page-2">
+    <mxGraphModel dx="774" dy="417" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="classes-fraude" name="Diagramme de classes">
+    <mxGraphModel dx="1638" dy="549" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1150" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;i&gt;«abstract»&lt;/i&gt;&lt;br&gt;&lt;b&gt;&lt;i&gt;Utilisateur&lt;/i&gt;&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;# idUtilisateur : int&lt;br&gt;# nom : String&lt;br&gt;# prenom : String&lt;br&gt;# email : String&lt;br&gt;# motDePasse : String&lt;br&gt;# actif : Boolean&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ seConnecter() : Boolean&lt;br&gt;+ seDeconnecter() : void&lt;br&gt;+ consulterTableauDeBord() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="211" width="211" x="38" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;ConversationIA&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idConversation : int&lt;br&gt;- dateEchange : DateTime&lt;br&gt;- question : String&lt;br&gt;- reponse : String&lt;br&gt;- referencesContexte : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ enregistrerEchange() : void&lt;br&gt;+ consulterHistorique() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="178" width="211" x="38" y="459" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;AssistantIA&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idAssistant : int&lt;br&gt;- nom : String&lt;br&gt;- modeleLLM : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ traiterQuestion(q: String) : String&lt;br&gt;+ genererExplication() : String&lt;br&gt;+ genererSynthese() : String&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="211" x="38" y="743" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;Administrateur&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- niveauAcces : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ gererUtilisateurs() : void&lt;br&gt;+ configurerSeuils() : void&lt;br&gt;+ importerDonneesCSV() : void&lt;br&gt;+ consulterJournaux() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="146" width="216" x="321" y="46" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#F0F9FF;strokeColor=#0369A1;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;ClientBancaire&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- cin : String&lt;br&gt;- telephone : String&lt;br&gt;- adresse : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ consulterComptes() : void&lt;br&gt;+ consulterNotifications() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="146" width="216" x="321" y="291" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;Analyste&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- matricule : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ consulterTransactions() : void&lt;br&gt;+ lancerDetection() : void&lt;br&gt;+ examinerAlerte() : void&lt;br&gt;+ ajouterObservation() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="146" width="216" x="321" y="591" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FEFCE8;strokeColor=#B45309;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;ResponsableAgence&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- codeAgence : String&lt;br&gt;- nomAgence : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ superviserAlertesCritiques() : void&lt;br&gt;+ validerFraude() : void&lt;br&gt;+ cloturerDossier() : void&lt;br&gt;+ consulterRapports() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="216" x="321" y="788" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;AnalyseTemporelle&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idAnalyseTemp : int&lt;br&gt;- dateAnalyse : DateTime&lt;br&gt;- periodeAnalyse : String&lt;br&gt;- frequenceOps : float&lt;br&gt;- anomalieDetectee : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ analyserSequences() : void&lt;br&gt;+ detecterAnomaliesTemp() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="178" width="216" x="605" y="33" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;CompteBancaire&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idCompte : int&lt;br&gt;- numeroCompte : String&lt;br&gt;- solde : double&lt;br&gt;- statut : String&lt;br&gt;- dateOuverture : Date&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ consulterSolde() : double&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="216" x="605" y="283" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;Notification&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idNotification : int&lt;br&gt;- canal : String&lt;br&gt;- message : String&lt;br&gt;- dateEnvoi : DateTime&lt;br&gt;- statutEnvoi : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ envoyer() : Boolean&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="216" x="605" y="481" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;AnalyseGraphe&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idAnalyseGraphe : int&lt;br&gt;- dateAnalyse : DateTime&lt;br&gt;- nbComptes : int&lt;br&gt;- nbRelations : int&lt;br&gt;- structureDetectee : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ construireGraphe() : void&lt;br&gt;+ detecterStructuresSuspectes() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="178" width="221" x="946" y="33" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;Transaction&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idTransaction : int&lt;br&gt;- montant : double&lt;br&gt;- dateTransaction : DateTime&lt;br&gt;- typeOperation : String&lt;br&gt;- statut : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ consulterDetails() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="221" x="946" y="283" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FEF2F2;strokeColor=#991B1B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;Alerte&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idAlerte : int&lt;br&gt;- dateCreation : DateTime&lt;br&gt;- niveauRisque : NiveauRisque&lt;br&gt;- motifsSignalement : String&lt;br&gt;- statut : StatutAlerte&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ genererAlerte() : void&lt;br&gt;+ mettreAJourStatut(s) : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="178" width="221" x="946" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;ModeleIA&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idModele : int&lt;br&gt;- nomModele : String&lt;br&gt;- typeModele : String&lt;br&gt;- version : String&lt;br&gt;- f1Score : float&lt;br&gt;- dateEntrainement : Date&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ entrainer() : void&lt;br&gt;+ predire(t: Transaction) : Resultat&lt;/p&gt;" vertex="1">
+          <mxGeometry height="194" width="216" x="1245" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;ResultatDetection&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idResultat : int&lt;br&gt;- scoreRisque : float&lt;br&gt;- prediction : String&lt;br&gt;- niveauRisque : NiveauRisque&lt;br&gt;- dateDetection : DateTime&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ evaluerRisque() : float&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="216" x="1245" y="283" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;b&gt;HistoriqueAlerte&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;- idHistorique : int&lt;br&gt;- dateAction : DateTime&lt;br&gt;- ancienStatut : StatutAlerte&lt;br&gt;- nouveauStatut : StatutAlerte&lt;br&gt;- observation : String&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;+ enregistrerAction() : void&lt;/p&gt;" vertex="1">
+          <mxGeometry height="162" width="216" x="1245" y="618" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;i&gt;«enumeration»&lt;/i&gt;&lt;br&gt;&lt;b&gt;NiveauRisque&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;FAIBLE&lt;br&gt;MODERE&lt;br&gt;ELEVE&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="113" width="173" x="970" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;shadow=1;fontSize=11;" value="&lt;p style=&#39;margin:0px;margin-top:4px;text-align:center;&#39;&gt;&lt;i&gt;«enumeration»&lt;/i&gt;&lt;br&gt;&lt;b&gt;StatutAlerte&lt;/b&gt;&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;NOUVELLE&lt;br&gt;EN_COURS&lt;br&gt;CONFIRMEE&lt;br&gt;REJETEE&lt;br&gt;CLOTUREE&lt;/p&gt;&lt;hr size=&#39;1&#39; style=&#39;border-style:solid;&#39;/&gt;&lt;p style=&#39;margin:0px;margin-left:6px;&#39;&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="146" width="184" x="1261" y="823" as="geometry" />
+        </mxCell>
+        <mxCell id="20" edge="1" parent="1" source="5" style="endArrow=block;endFill=0;endSize=12;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1D4ED8;strokeWidth=1.5;" target="2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" edge="1" parent="1" source="6" style="endArrow=block;endFill=0;endSize=12;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1D4ED8;strokeWidth=1.5;" target="2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" edge="1" parent="1" source="7" style="endArrow=block;endFill=0;endSize=12;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1D4ED8;strokeWidth=1.5;" target="2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="23" edge="1" parent="1" source="8" style="endArrow=block;endFill=0;endSize=12;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1D4ED8;strokeWidth=1.5;" target="2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="24" edge="1" parent="1" source="2" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="3" value="initie (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" edge="1" parent="1" source="3" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="4" value="traitée par (0..* .. 1)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="26" edge="1" parent="1" source="6" style="startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1E293B;strokeWidth=1.4;fontSize=11;" target="10" value="détient (1 .. 1..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" edge="1" parent="1" source="10" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="13" value="émet / compteEmetteur (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" edge="1" parent="1" source="10" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="13" value="reçoit / compteBeneficiaire (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="29" edge="1" parent="1" source="9" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="13" value="analyse (0..* .. 1..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="30" edge="1" parent="1" source="12" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="13" value="analyse (0..* .. 1..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="31" edge="1" parent="1" source="15" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="16" value="produit (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="32" edge="1" parent="1" source="13" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="16" value="évaluée par (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="33" edge="1" parent="1" source="16" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="14" value="déclenche (1..* .. 0..1)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="34" edge="1" parent="1" source="14" style="startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1E293B;strokeWidth=1.4;fontSize=11;" target="17" value="possède (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="35" edge="1" parent="1" source="14" style="startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#1E293B;strokeWidth=1.4;fontSize=11;" target="11" value="génère (1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="36" edge="1" parent="1" source="11" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="6" value="destinée à (0..* .. 1)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="37" edge="1" parent="1" source="7" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="14" value="traite (0..1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="38" edge="1" parent="1" source="8" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#334155;strokeWidth=1.3;fontSize=11;" target="14" value="supervise / valide (0..1 .. 0..*)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
