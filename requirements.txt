@@ -1,4 +1,5 @@
 pandas
+-r backend/requirements.txt
 numpy
 matplotlib
 seaborn

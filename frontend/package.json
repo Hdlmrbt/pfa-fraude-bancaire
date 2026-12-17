@@ -1,0 +1,12 @@
+{
+  "name": "scamtrace-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check workspace.js && node --check app.js && node --check server.mjs",
+    "test": "node tests/smoke.mjs"
+  }
+}
