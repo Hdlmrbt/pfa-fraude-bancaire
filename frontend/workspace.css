@@ -4,12 +4,16 @@
 .login form,.live-panel form { margin:22px 0; max-width:600px; }
 .login .field,.live-panel .field,dialog .field { font-size:.875rem; font-weight:500; }
 .secondary-link { color:var(--accent); font-size:.875rem; }
+.login-aux { display:flex; justify-content:flex-end; margin:-4px 0 12px; }
+.link-button { background:none; border:none; padding:0; color:var(--accent); font:inherit; font-size:.875rem; cursor:pointer; }
+.link-button:hover { text-decoration:underline; }
 #content { margin-top:20px; }
 .live-panel { padding:24px; }
 .live-panel h2 { margin-bottom:14px; }
 .live-panel table { margin:12px 0; }
 .live-stats { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:24px; }
 .form-error { color:#982a3e; font-size:.875rem; }
+.form-success { color:#166534; font-size:.875rem; }
 #feedback:not(:empty) { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#18254d;
   color:white; padding:14px 18px; border-radius:12px; max-width:90vw; z-index:50; }
 .timeline li { padding:4px 0; font-size:.875rem; }
