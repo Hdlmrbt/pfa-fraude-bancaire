@@ -58,14 +58,25 @@ async function api(path, {method='GET', json, file, anonymous=false}={}) {
   return body;
 }
 
-function loginScreen() {
+function loginScreen(prefill = '') {
   app.removeAttribute('aria-busy');
   app.innerHTML = `<main class="login"><section class="panel login-card">${brand}
     <h1>Connexion</h1><p class="subtitle">Accédez à l’espace de votre agence.</p>
-    <form id="login"><label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" required></label>
+    <form id="login"><label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" required></label>
     <label class="field">Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="login-aux"><button type="button" class="link-button" id="forgot-password">Mot de passe oublié ?</button></div>
     <p class="form-error" role="alert"></p><button class="button primary">Se connecter</button></form>
     <a class="secondary-link" href="demo.html">Explorer la démo hors ligne</a></section></main>`;
+}
+
+function forgotPasswordScreen(prefill = '') {
+  app.removeAttribute('aria-busy');
+  app.innerHTML = `<main class="login"><section class="panel login-card">${brand}
+    <h1>Mot de passe oublié</h1><p class="subtitle">Saisissez votre adresse e-mail professionnelle pour recevoir un lien de réinitialisation.</p>
+    <form id="forgot"><label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" required></label>
+    <p class="form-error" role="alert"></p><p class="form-success" role="status"></p>
+    <button class="button primary">Envoyer le lien</button></form>
+    <button type="button" class="link-button" id="back-login">← Retour à la connexion</button></section></main>`;
 }
 
 const screens = {dashboard:'Vue d’ensemble', imports:'Importation CSV', users:'Utilisateurs', alerts:'Centre d’alertes',
@@ -201,8 +212,8 @@ async function importData(file) {
 document.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
-  const button=form.querySelector('button');
-  if(button.disabled) return;
+  const button=form.querySelector('button:not([type="button"])');
+  if(!button || button.disabled) return;
   button.disabled=true;
   const data=Object.fromEntries(new FormData(form));
   try {
@@ -212,6 +223,11 @@ document.addEventListener('submit',async event=>{
       sessionStorage.setItem(sessionKey,token);
       user=await api('auth/me');
       await render();
+    } else if(form.id==='forgot') {
+      const email=(data.email||'').trim();
+      form.querySelector('.form-error').textContent='';
+      form.querySelector('.form-success').textContent=
+        `Si un compte actif est associé à ${email}, un lien de réinitialisation a été envoyé. En cas de besoin, contactez l’administrateur de votre agence.`;
     } else if(form.id==='import') await importData(data.csv);
     else if(form.id==='decision') {
       await api('alerts/'+form.dataset.id,{method:'PATCH',json:{...data,expected_status:form.dataset.status}});
@@ -234,7 +250,9 @@ document.addEventListener('click',async event=>{
   if(!button || button.type==='submit' && button.form) return;
   button.disabled=true;
   try {
-    if(button.dataset.case) await openCase(button.dataset.case);
+    if(button.id==='forgot-password') forgotPasswordScreen(app.querySelector('#login input[name="email"]')?.value || '');
+    else if(button.id==='back-login') loginScreen(app.querySelector('#forgot input[name="email"]')?.value || '');
+    else if(button.dataset.case) await openCase(button.dataset.case);
     else if(button.dataset.page) {page+=Number(button.dataset.page);await render();}
     else if(button.id==='close') dialog.close();
     else if(button.id==='retry') await render();
