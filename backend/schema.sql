@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS imports (id INTEGER PRIMARY KEY, author INTEGER REFER
 CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY, agency TEXT NOT NULL, reference TEXT NOT NULL, UNIQUE(agency,reference));
 CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, agency TEXT NOT NULL, number TEXT NOT NULL, client_id INTEGER NOT NULL REFERENCES clients, UNIQUE(agency,number));
 CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY, ref TEXT NOT NULL, agency TEXT NOT NULL, source INTEGER NOT NULL REFERENCES accounts,
- target INTEGER NOT NULL REFERENCES accounts, cents INTEGER NOT NULL CHECK(cents>0), occurred TEXT NOT NULL, kind TEXT NOT NULL, batch INTEGER REFERENCES imports, UNIQUE(agency,ref));
+ target INTEGER NOT NULL REFERENCES accounts, cents INTEGER NOT NULL CHECK(cents>0), occurred TEXT NOT NULL, kind TEXT NOT NULL, batch INTEGER REFERENCES imports,
+ old_org_cents INTEGER, new_org_cents INTEGER, old_dst_cents INTEGER, new_dst_cents INTEGER, UNIQUE(agency,ref));
 CREATE INDEX IF NOT EXISTS tx_sender_time ON transactions(source,occurred);
 CREATE INDEX IF NOT EXISTS tx_receiver_time ON transactions(target,occurred);
 CREATE TABLE IF NOT EXISTS models (id TEXT PRIMARY KEY, family TEXT NOT NULL);

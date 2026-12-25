@@ -27,6 +27,10 @@ def connection():
 def init_db():
     with connection() as db:
         db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+        cols = {r["name"] for r in db.execute("PRAGMA table_info(transactions)")}
+        for col in ("old_org_cents", "new_org_cents", "old_dst_cents", "new_dst_cents"):
+            if col not in cols:
+                db.execute(f"ALTER TABLE transactions ADD COLUMN {col} INTEGER")
 
 
 def hash_password(password, salt=None):

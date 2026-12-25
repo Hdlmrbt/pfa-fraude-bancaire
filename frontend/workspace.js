@@ -1,28 +1,143 @@
+// ScamTrace Interactive Workspace — Smart Icon-Rail, Live Choreography, Reactive Charts & TRACE-BOT
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#detail');
 const feedback = document.querySelector('#feedback');
 const sessionKey = 'scamtrace.session';
+const themeKey = 'scamtrace.theme';
+const pinKey = 'scamtrace.pinned';
+const roboPosKey = 'scamtrace.robopos';
+
+const paths = {
+  shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z M8 12l3 3 5-6',
+  dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  transactions: 'M4 7h16m-4-4 4 4-4 4 M20 17H4m4-4-4 4 4 4',
+  graph: 'M8 6h8M6 8v8m12-8v8M8 18h8M8 8l8 8 M3 3h5v5H3z M16 3h5v5h-5z M3 16h5v5H3z M16 16h5v5h-5z',
+  clock: 'M12 8v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  alert: 'm12 3 10 18H2z M12 9v5 M12 17h.01',
+  chat: 'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5 M8 11h.01M12 11h.01M16 11h.01',
+  upload: 'M12 16V3m-5 5 5-5 5 5 M4 14v6h16v-6',
+  users: 'M16 21v-3a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v3 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 7 M22 21v-3a4 4 0 0 0-4-4',
+  settings: 'M4 6h16M4 12h16M4 18h16 M8 3v6M16 9v6M10 15v6',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
+  search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
+  download: 'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5',
+  close: 'm6 6 12 12M6 18 18 6',
+  report: 'M4 19h16M7 16V9m5 7V5m5 11v-6',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  sun: 'M12 3v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  pin: 'M9 4v6l-2 4v2h10v-2l-2-4V4M12 16v5M8 4h8'
+};
+const icon = name => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.shield}"/></svg>`;
+
+const SERIES_META = [
+  { key: 'CASH_OUT', label: 'Cash out', color: 'var(--s-cashout)' },
+  { key: 'PAYMENT', label: 'Payment', color: 'var(--s-payment)' },
+  { key: 'CASH_IN', label: 'Cash in', color: 'var(--s-cashin)' },
+  { key: 'TRANSFER', label: 'Transfer', color: 'var(--s-transfer)' },
+  { key: 'DEBIT', label: 'Debit', color: 'var(--s-debit)' }
+];
+
 const roleNames = { admin: 'Administrateur', analyst: 'Analyste', manager: 'Responsable d’agence' };
 const states = { NOUVELLE: 'Nouvelle', EN_COURS: 'En cours', CONFIRMEE: 'Confirmée', REJETEE: 'Rejetée', CLOTUREE: 'Clôturée' };
-const currency = new Intl.NumberFormat('fr-MA', {style: 'currency', currency: 'MAD'});
+const riskLabels = { ELEVE: 'Élevé', MODERE: 'Modéré', FAIBLE: 'Faible' };
+const currency = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
+const intFmt = new Intl.NumberFormat('fr-FR');
 const sample = [
   'id,source,target,amount,type,date',
   'TX-1,A,H,100,TRANSFER,2026-01-01T09:01:00Z',
   'TX-2,B,H,200,TRANSFER,2026-01-01T09:02:00Z',
   'TX-3,H,X,60000,TRANSFER,2026-01-01T09:03:00Z'
 ].join('\n');
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const brand = '<a class="brand" href="#dashboard"><img src="logo.svg" alt="">ScamTrace</a>';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shortId = value => {
+  const s = String(value ?? '');
+  return s.length > 16 ? s.slice(0, 9) + '…' + s.slice(-4) : s;
+};
+const fmtDate = value => String(value ?? '').slice(0, 16).replace('T', ' ');
+const brandFull = '<a class="brand" href="#dashboard"><img src="logo.svg" alt="ScamTrace" width="26" height="26"><span>ScamTrace</span></a>';
+const brandRail = '<a class="brand" href="#dashboard" title="ScamTrace"><img src="logo.svg" alt="ScamTrace" width="26" height="26"><span class="rail-text">ScamTrace</span></a>';
+
+let theme = localStorage.getItem(themeKey) || 'dark';
+document.documentElement.dataset.theme = theme;
+
+let sidebarPinned = localStorage.getItem(pinKey) === '1';
+document.body.classList.toggle('sidebar-pinned', sidebarPinned);
+let sidebarExpanded = false;
+let sidebarLeaveTimer = null;
+
 let user;
 let token = sessionStorage.getItem(sessionKey);
 let revision = 0;
 let timer;
 let page = 1;
+let txQuery = '';
+let txRisk = '';
+let txType = '';
+let alertStatusFilter = '';
+let selectedAccount = '';
+let graphRiskOnly = false;
+let chartMetric = 'count';
+let hiddenSeries = new Set();
+let cachedStats = null;
+let lastExportRows = [];
+let activeChartPoints = null;
+let roboMessages = [];
+
+function setTheme(next) {
+  theme = next;
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(themeKey, theme);
+  document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+    btn.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
+    btn.title = theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre';
+  });
+}
+
+function toggleSidebarPin() {
+  sidebarPinned = !sidebarPinned;
+  localStorage.setItem(pinKey, sidebarPinned ? '1' : '0');
+  document.body.classList.toggle('sidebar-pinned', sidebarPinned);
+  const sb = document.querySelector('#sidebar');
+  if (sb) {
+    sb.classList.toggle('is-pinned', sidebarPinned);
+    if (sidebarPinned) sb.classList.add('is-expanded');
+  }
+  const pinBtn = document.querySelector('#pin-sidebar');
+  if (pinBtn) {
+    pinBtn.classList.toggle('pinned-active', sidebarPinned);
+    pinBtn.title = sidebarPinned ? 'Détacher le menu (mode rail intelligent)' : 'Épingler le menu ouvert';
+  }
+}
+
+/* Bind Smart Hover-Expand with 520ms Linger Grace Period so it never snaps shut too fast */
+function bindSmartSidebar() {
+  const sb = document.querySelector('#sidebar');
+  if (!sb) return;
+  if (sidebarExpanded || sidebarPinned) sb.classList.add('is-expanded');
+
+  sb.addEventListener('pointerenter', () => {
+    clearTimeout(sidebarLeaveTimer);
+    sidebarExpanded = true;
+    sb.classList.add('is-expanded');
+  });
+
+  sb.addEventListener('pointerleave', () => {
+    clearTimeout(sidebarLeaveTimer);
+    if (sidebarPinned) return;
+    sidebarLeaveTimer = setTimeout(() => {
+      sidebarExpanded = false;
+      sb.classList.remove('is-expanded');
+    }, 520);
+  });
+}
 
 function message(value) {
   feedback.textContent = value;
   clearTimeout(timer);
-  timer = setTimeout(() => { feedback.textContent = ''; }, 8500);
+  timer = setTimeout(() => { feedback.textContent = ''; }, 6500);
 }
 
 function signOutLocal() {
@@ -30,244 +145,1668 @@ function signOutLocal() {
   token = null;
   user = null;
   page = 1;
+  txQuery = '';
+  txRisk = '';
+  txType = '';
+  alertStatusFilter = '';
+  selectedAccount = '';
+  cachedStats = null;
+  roboMessages = [];
   feedback.textContent = '';
   clearTimeout(timer);
   sessionStorage.removeItem(sessionKey);
   dialog.close();
+  document.querySelector('#robo-drawer')?.classList.remove('open');
+  document.querySelector('#robo-dock')?.classList.remove('drawer-open');
   loginScreen();
 }
 
-async function api(path, {method='GET', json, file, anonymous=false}={}) {
+async function api(path, { method = 'GET', json, file, anonymous = false } = {}) {
   const sentToken = token;
   const headers = {};
   if (sentToken && !anonymous) headers.Authorization = 'Bearer ' + sentToken;
   if (json) headers['Content-Type'] = 'application/json';
   if (file) headers['Content-Type'] = 'text/csv; charset=utf-8';
   const response = await fetch('/api/' + path, {
-    method, headers, cache:'no-store', body: file ?? (json ? JSON.stringify(json) : undefined)
+    method, headers, cache: 'no-store', body: file ?? (json ? JSON.stringify(json) : undefined)
   });
   const body = await response.json().catch(() => ({}));
   if (response.status === 401 && !anonymous && token === sentToken) {
     signOutLocal();
-    throw Error('Session expirée. Reconnectez-vous.');
+    throw Error('Session expirée, reconnectez-vous');
   }
   if (!response.ok) {
     const detail = Array.isArray(body.detail) ? body.detail.map(e => e.msg).join(' · ') : body.detail;
-    throw Object.assign(new Error(detail || 'API indisponible (' + response.status + ').'), {status:response.status});
+    throw Object.assign(new Error(detail || 'API indisponible (' + response.status + ')'), { status: response.status });
   }
   return body;
 }
 
 function loginScreen(prefill = '') {
   app.removeAttribute('aria-busy');
-  app.innerHTML = `<main class="login"><section class="panel login-card">${brand}
-    <h1>Connexion</h1><p class="subtitle">Accédez à l’espace de votre agence.</p>
-    <form id="login"><label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" required></label>
-    <label class="field">Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
-    <div class="login-aux"><button type="button" class="link-button" id="forgot-password">Mot de passe oublié ?</button></div>
-    <p class="form-error" role="alert"></p><button class="button primary">Se connecter</button></form>
-    <a class="secondary-link" href="demo.html">Explorer la démo hors ligne</a></section></main>`;
+  app.innerHTML = `<main class="login"><section class="login-card alive-item" style="--stagger:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+      ${brandFull}
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Changer de thème" title="Changer de thème">${icon(theme === 'dark' ? 'sun' : 'moon')}</button>
+    </div>
+    <h1>Connexion agence</h1>
+    <p class="subtitle">Supervision des flux transactionnels PaySim</p>
+    <div class="quick-roles" aria-label="Comptes de démonstration">
+      <button type="button" class="button sm" data-fill-email="analyst@scamtrace.test">Analyste</button>
+      <button type="button" class="button sm" data-fill-email="manager@scamtrace.test">Responsable</button>
+      <button type="button" class="button sm" data-fill-email="admin@scamtrace.test">Admin</button>
+    </div>
+    <form id="login">
+      <label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" placeholder="analyst@scamtrace.test" required></label>
+      <label class="field">Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="login-aux"><button type="button" class="link-button" id="forgot-password">Mot de passe oublié ?</button></div>
+      <p class="form-error" role="alert"></p>
+      <button class="button primary">Se connecter</button>
+    </form>
+    <a class="link-button" href="demo.html">Ouvrir la démo locale hors ligne →</a>
+  </section></main>`;
 }
 
 function forgotPasswordScreen(prefill = '') {
   app.removeAttribute('aria-busy');
-  app.innerHTML = `<main class="login"><section class="panel login-card">${brand}
-    <h1>Mot de passe oublié</h1><p class="subtitle">Saisissez votre adresse e-mail professionnelle pour recevoir un lien de réinitialisation.</p>
-    <form id="forgot"><label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" required></label>
-    <p class="form-error" role="alert"></p><p class="form-success" role="status"></p>
-    <button class="button primary">Envoyer le lien</button></form>
-    <button type="button" class="link-button" id="back-login">← Retour à la connexion</button></section></main>`;
+  app.innerHTML = `<main class="login"><section class="login-card alive-item" style="--stagger:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">${brandFull}</div>
+    <h1>Mot de passe oublié</h1>
+    <p class="subtitle">Saisissez votre adresse professionnelle pour demander une réinitialisation</p>
+    <form id="forgot">
+      <label class="field">Adresse e-mail<input name="email" type="email" autocomplete="username" value="${esc(prefill)}" required></label>
+      <p class="form-error" role="alert"></p>
+      <p class="form-success" role="status"></p>
+      <button class="button primary">Envoyer le lien</button>
+    </form>
+    <button type="button" class="link-button" id="back-login">← Retour à la connexion</button>
+  </section></main>`;
 }
 
-const screens = {dashboard:'Vue d’ensemble', imports:'Importation CSV', users:'Utilisateurs', alerts:'Centre d’alertes',
-  transactions:'Transactions', notifications:'Notifications', assistant:'Assistant IA', reports:'Rapport d’agence'};
+const navMeta = {
+  dashboard: ['Vue d’ensemble', 'dashboard'],
+  alerts: ['Alertes', 'alert'],
+  transactions: ['Transactions', 'transactions'],
+  graph: ['Graphe réseau', 'graph'],
+  temporal: ['Chronologie', 'clock'],
+  assistant: ['Assistant', 'chat'],
+  notifications: ['Notifications', 'bell'],
+  reports: ['Rapport agence', 'report'],
+  imports: ['Importation CSV', 'upload'],
+  users: ['Utilisateurs', 'users'],
+  settings: ['Paramètres & audit', 'settings']
+};
+
 function allowed() {
-  return user.role === 'admin' ? ['dashboard','imports','users'] :
-    ['dashboard','alerts','transactions','notifications','assistant',...(user.role === 'manager' ? ['reports'] : [])];
+  if (user.role === 'admin') return ['dashboard', 'imports', 'users', 'settings'];
+  const list = ['dashboard', 'alerts', 'transactions', 'graph', 'temporal', 'assistant', 'notifications'];
+  if (user.role === 'manager') list.push('reports');
+  return list;
 }
 
 function frame(route) {
-  app.innerHTML = `<aside class="sidebar">${brand}<div class="brand-sub">Investigation antifraude</div><nav>
-    ${allowed().map(id=>`<a class="nav-item ${id===route?'active':''}" href="#${id}">${screens[id]}</a>`).join('')}</nav></aside>
-    <div class="workspace"><header class="topbar"><strong>Agence ${esc(user.agency)}</strong>
-    <div class="top-actions"><span>${esc(user.name)} · ${roleNames[user.role]}</span><button class="button" id="logout">Déconnexion</button></div></header>
-    <main><h1>${screens[route]}</h1><section id="content" aria-live="polite">Chargement…</section></main></div>`;
+  const routes = allowed();
+  const mainNav = routes.filter(r => !['imports', 'users', 'settings', 'reports'].includes(r));
+  const extraNav = routes.filter(r => ['reports', 'imports', 'users', 'settings'].includes(r));
+  const pendingCount = (cachedStats?.by_status || []).find(s => s.status === 'NOUVELLE')?.count || 0;
+  const channels = cachedStats?.by_type || [];
+  const expandCls = `${sidebarExpanded ? 'is-expanded' : ''} ${sidebarPinned ? 'is-pinned is-expanded' : ''}`.trim();
+
+  app.innerHTML = `
+    <aside class="sidebar ${expandCls}" id="sidebar">
+      <div class="sidebar-head">
+        ${brandRail}
+        <div class="sidebar-head-actions rail-text">
+          <button type="button" class="icon-btn ${sidebarPinned ? 'pinned-active' : ''}" id="pin-sidebar" title="${sidebarPinned ? 'Détacher le menu' : 'Épingler le menu'}">${icon('pin')}</button>
+          <button type="button" class="icon-btn" data-theme-toggle aria-label="Basculer le thème" title="Basculer jour / nuit">${icon(theme === 'dark' ? 'sun' : 'moon')}</button>
+        </div>
+      </div>
+      <button type="button" class="sidebar-search" id="open-cmd" title="Recherche rapide (Ctrl K)">
+        ${icon('search')}<span class="rail-text">Recherche rapide</span><kbd class="keycap rail-text">Ctrl K</kbd>
+      </button>
+      <div class="nav-label">Navigation</div>
+      <nav>
+        ${mainNav.map(id => `<a class="nav-item ${id === route ? 'active' : ''}" href="#${id}" title="${esc(navMeta[id][0])}" ${id === route ? 'aria-current="page"' : ''}>
+          ${icon(navMeta[id][1])}
+          ${id === 'alerts' && pendingCount ? '<span class="rail-alert-pip"></span>' : ''}
+          <span class="rail-text">${navMeta[id][0]}</span>
+          ${id === 'alerts' && pendingCount ? `<span class="nav-count rail-text">${intFmt.format(pendingCount)}</span>` : ''}
+        </a>`).join('')}
+      </nav>
+      ${extraNav.length ? `<div class="nav-label">${user.role === 'admin' ? 'Administration' : 'Pilotage'}</div><nav>
+        ${extraNav.map(id => `<a class="nav-item ${id === route ? 'active' : ''}" href="#${id}" title="${esc(navMeta[id][0])}" ${id === route ? 'aria-current="page"' : ''}>
+          ${icon(navMeta[id][1])}<span class="rail-text">${navMeta[id][0]}</span>
+        </a>`).join('')}
+      </nav>` : ''}
+      ${channels.length && user.role !== 'admin' ? `
+        <div class="nav-label">Canaux PaySim</div>
+        <div class="channel-list">
+          ${channels.map(c => `<button type="button" class="channel-row ${route === 'transactions' && txType === c.type ? 'active' : ''}" data-channel-jump="${esc(c.type)}" title="${esc(c.type)} (${intFmt.format(c.count)})">
+            <span class="dot ${esc(c.type)}"></span>
+            <span class="rail-text">${esc(c.type)}</span>
+            <span class="nav-count rail-text">${intFmt.format(c.count)}</span>
+          </button>`).join('')}
+        </div>` : ''}
+      <div class="sidebar-foot">
+        <div class="agency-meta" title="Agence ${esc(user.agency)} · SQLite actif"><span class="dot live"></span><span class="rail-text">Agence ${esc(user.agency)} · SQLite</span></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button type="button" class="icon-btn mobile-menu" id="menu" aria-label="Menu">${icon('menu')}</button>
+          <div class="breadcrumb">${icon(navMeta[route][1])}<span>Supervision</span><span>/</span><strong>${navMeta[route][0]}</strong></div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="icon-btn" data-theme-toggle aria-label="Thème" title="Basculer jour / nuit">${icon(theme === 'dark' ? 'sun' : 'moon')}</button>
+          <div class="user-meta">
+            <span>${esc(user.name)}</span>
+            <span class="mono">${roleNames[user.role]}</span>
+          </div>
+          <button type="button" class="button sm" id="logout">${icon('logout')}Déconnexion</button>
+        </div>
+      </header>
+      <main id="content" aria-live="polite"></main>
+      <footer>
+        <span>ScamTrace · Agence ${esc(user.agency)}</span>
+        <span class="mono">PaySim baseline-v1</span>
+      </footer>
+    </div>`;
   app.removeAttribute('aria-busy');
+  bindSmartSidebar();
 }
 
-function grid(headers,rows) {
-  if (!rows.length) return '<p class="empty">Aucun résultat.</p>';
-  return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function heading(title, contextMuted = '', actions = '', sub = '') {
+  return `<div class="page-heading alive-item">
+    <div class="page-title-wrap">
+      <h1>${esc(title)}${contextMuted ? ` <span class="muted-context">${esc(contextMuted)}</span>` : ''}</h1>
+      ${sub ? `<p class="subtitle">${esc(sub)}</p>` : ''}
+    </div>
+    <div class="actions">${actions}</div>
+  </div>`;
 }
 
-function alertTable(rows) {
-  return grid(['Transaction','Score','Statut',''],rows.map(a=>[esc(a.transaction_id),esc(a.score)+'/100',states[a.status],
-    `<button class="button" data-case="${Number(a.id)}">Examiner</button>`]));
+function copyableId(full, display) {
+  return `<button type="button" class="copy-id" data-copy="${esc(full)}" title="Copier ${esc(full)}">${esc(display || shortId(full))}</button>`;
 }
-function metrics(d) {
-  return `<div class="stats live-stats">${[['Transactions',d.transactions],['Analysées',d.analyzed],['Alertes',d.alerts],
-    ['Montant signalé',currency.format(d.flagged_amount)]].map(([label,value],i)=>`<div class="stat ${i===0?'stat--feature':''}"><span class="stat-top">${label}</span><strong class="stat-value">${esc(value)}</strong></div>`).join('')}</div>`;
+
+function dotLabel(cls, text) {
+  return `<span class="status-inline"><span class="dot ${esc(cls)}"></span><span>${esc(text)}</span></span>`;
 }
-const detection = '<button id="detect" class="button primary">Lancer la détection</button>';
-const uploadForm = `<section class="panel live-panel"><h2>Importer des transactions</h2><form id="import">
-  <label class="field">Fichier CSV · UTF-8 · 5 Mo maximum<input name="csv" type="file" accept=".csv,text/csv" required></label>
-  <p class="form-error" role="alert"></p><div class="actions"><button class="button primary">Importer le fichier</button>
-  <button type="button" class="button" id="sample">Importer l’exemple (3 transactions)</button></div></form>
-  <p class="subtitle">Format standard : id, source, target, amount, type, date. Les fichiers PaySim sont également acceptés.</p></section>`;
+
+function scoreCell(score, level) {
+  if (score === null || score === undefined) return '<span class="mono">En attente</span>';
+  const lvl = level || (score >= 75 ? 'ELEVE' : score >= 35 ? 'MODERE' : 'FAIBLE');
+  return `<div class="score-inline"><span class="score-bar"><i class="${esc(lvl)}" style="width:${Math.min(100, Math.max(4, score))}%"></i></span><span>${esc(score)}</span></div>`;
+}
+
+function kpiSection(d) {
+  const total = d.transactions || 0;
+  const analyzed = d.analyzed || 0;
+  const alerts = d.alerts || 0;
+  const flagged = Math.round(d.flagged_amount || 0);
+  const pct = total ? ((alerts / total) * 100).toFixed(1) : '0.0';
+  const pending = (d.by_status || []).find(s => s.status === 'NOUVELLE')?.count || 0;
+
+  return `<div class="kpi-row">
+    <div class="kpi-card alive-item">
+      <div class="kpi-body">
+        <span class="kpi-label">Volume signalé</span>
+        <strong class="kpi-value" data-count-target="${flagged}" data-count-suffix=" MAD">${currency.format(flagged)}</strong>
+        <span class="kpi-delta"><span class="neg">${pct}%</span> des opérations PaySim</span>
+      </div>
+      <div class="ledger-card-obj" aria-hidden="true">
+        <div class="ledger-card-top"><div class="ledger-chip"></div><span class="dot live"></span></div>
+        <div class="ledger-card-num">AG-${esc(user.agency)} · ${String(alerts).padStart(4, '0')}</div>
+      </div>
+    </div>
+    <div class="kpi-card alive-item">
+      <div class="kpi-body">
+        <span class="kpi-label">Transactions importées</span>
+        <strong class="kpi-value" data-count-target="${total}">${intFmt.format(total)}</strong>
+        <span class="kpi-delta"><span class="pos">${total ? Math.round((analyzed / total) * 100) : 0}%</span> analysées par règles</span>
+      </div>
+    </div>
+    <div class="kpi-card alive-item">
+      <div class="kpi-body">
+        <span class="kpi-label">Alertes générées</span>
+        <strong class="kpi-value" data-count-target="${alerts}">${intFmt.format(alerts)}</strong>
+        <span class="kpi-delta">Seuil risque ≥ 75</span>
+      </div>
+    </div>
+    <div class="kpi-card alive-item">
+      <div class="kpi-body">
+        <span class="kpi-label">Nouvelles à qualifier</span>
+        <strong class="kpi-value" data-count-target="${pending}">${intFmt.format(pending)}</strong>
+        <span class="kpi-delta">${alerts - pending} déjà prises en charge</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function smoothBezier(pts) {
+  if (!pts.length) return '';
+  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function buildMultiSeriesChart(stats) {
+  const days = (stats.by_day || []).map(d => d.day);
+  if (!days.length) {
+    activeChartPoints = null;
+    return '<p class="subtitle" style="padding:24px">Aucune série temporelle disponible</p>';
+  }
+  const byDayType = {};
+  for (const row of stats.by_day_type || []) {
+    if (!byDayType[row.day]) byDayType[row.day] = {};
+    byDayType[row.day][row.type] = row;
+  }
+
+  const w = 740, h = 296;
+  const padL = 52, padR = 16, padT = 18, zeroY = 198, mirrorBottom = 268;
+  const plotW = w - padL - padR;
+  const topH = zeroY - padT;
+  const botH = mirrorBottom - zeroY;
+
+  const activeMeta = SERIES_META.filter(s => !hiddenSeries.has(s.key));
+  let maxVal = 1;
+  let maxAlerts = 1;
+  for (const day of days) {
+    for (const s of activeMeta) {
+      const cell = byDayType[day]?.[s.key];
+      const v = cell ? (chartMetric === 'volume' ? cell.volume : chartMetric === 'alerts' ? cell.alerts : cell.count) : 0;
+      if (v > maxVal) maxVal = v;
+    }
+    const dayAlerts = (stats.by_day.find(d => d.day === day)?.alerts) || 0;
+    if (dayAlerts > maxAlerts) maxAlerts = dayAlerts;
+  }
+
+  const xAt = idx => days.length === 1 ? padL + plotW / 2 : padL + (idx / (days.length - 1)) * plotW;
+  const yTop = val => zeroY - (val / maxVal) * (topH - 8);
+  const yBot = val => zeroY + (val / maxAlerts) * (botH - 8);
+
+  const seriesPaths = SERIES_META.map(s => {
+    if (hiddenSeries.has(s.key)) return '';
+    const pts = days.map((day, idx) => {
+      const cell = byDayType[day]?.[s.key];
+      const v = cell ? (chartMetric === 'volume' ? cell.volume : chartMetric === 'alerts' ? cell.alerts : cell.count) : 0;
+      return { x: xAt(idx), y: yTop(v), v };
+    });
+    return `<path class="series-path" data-series="${s.key}" stroke="${s.color}" d="${smoothBezier(pts)}"/>`;
+  }).join('');
+
+  const mirrorPaths = [1, 0.72, 0.45].map(scale => {
+    const pts = days.map((day, idx) => {
+      const al = (stats.by_day.find(d => d.day === day)?.alerts) || 0;
+      return { x: xAt(idx), y: yBot(al * scale) };
+    });
+    return `<path class="mirror-path" d="${smoothBezier(pts)}"/>`;
+  }).join('');
+
+  activeChartPoints = days.map((day, idx) => ({
+    day,
+    x: xAt(idx),
+    summary: stats.by_day[idx],
+    markers: activeMeta.map(s => {
+      const cell = byDayType[day]?.[s.key];
+      const v = cell ? (chartMetric === 'volume' ? cell.volume : chartMetric === 'alerts' ? cell.alerts : cell.count) : 0;
+      return { key: s.key, label: s.label, color: s.color, y: yTop(v), v };
+    })
+  }));
+
+  const fmtTick = v => chartMetric === 'volume'
+    ? (v >= 1_000_000 ? (v / 1_000_000).toFixed(1) + 'M' : Math.round(v / 1000) + 'k')
+    : intFmt.format(Math.round(v));
+
+  const ticks = [1, 0.66, 0.33, 0].map(f => {
+    const y = zeroY - f * (topH - 8);
+    return `<line class="${f === 0 ? 'zero-line' : 'grid-line'}" x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}"/>
+      <text class="axis-label" x="${padL - 10}" y="${y + 4}" text-anchor="end">${fmtTick(maxVal * f)}</text>`;
+  }).join('');
+
+  const botTicks = [0.5, 1].map(f => {
+    const y = zeroY + f * (botH - 8);
+    return `<line class="grid-line" x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}"/>
+      <text class="axis-label" x="${padL - 10}" y="${y + 4}" text-anchor="end">${intFmt.format(Math.round(maxAlerts * f))}</text>`;
+  }).join('');
+
+  const xLabels = days.map((day, idx) => {
+    const lbl = day.slice(8, 10) + '/' + day.slice(5, 7);
+    return `<text class="axis-label" x="${xAt(idx)}" y="${zeroY + 16}" text-anchor="middle">${esc(lbl)}</text>`;
+  }).join('');
+
+  const heroTotal = chartMetric === 'volume'
+    ? currency.format((stats.by_day || []).reduce((s, d) => s + (d.volume || 0), 0))
+    : chartMetric === 'alerts'
+      ? intFmt.format(stats.alerts || 0) + ' alertes'
+      : intFmt.format(stats.transactions || 0) + ' opérations';
+
+  return `
+    <div class="panel-header">
+      <div>
+        <h2>Flux PaySim par canal & onde d’alertes</h2>
+        <div class="chart-hero-figure" id="chart-live-total">${esc(heroTotal)}</div>
+        <p class="subtitle" id="chart-live-sub">Survolez la courbe pour inspecter chaque journée · miroir inférieur = alertes</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Métrique du graphique">
+        <button type="button" class="${chartMetric === 'count' ? 'active' : ''}" data-chart-metric="count">Opérations</button>
+        <button type="button" class="${chartMetric === 'volume' ? 'active' : ''}" data-chart-metric="volume">Volume MAD</button>
+        <button type="button" class="${chartMetric === 'alerts' ? 'active' : ''}" data-chart-metric="alerts">Alertes</button>
+      </div>
+    </div>
+    <div class="chart-stage" id="chart-stage">
+      <svg class="reactive-svg" id="reactive-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Courbes multi-séries PaySim">
+        ${ticks}
+        ${botTicks}
+        ${mirrorPaths}
+        ${seriesPaths}
+        ${xLabels}
+        <line id="scrub-line" class="scrub-line" x1="0" y1="${padT}" x2="0" y2="${mirrorBottom}" style="opacity:0"/>
+        <g id="scrub-dots"></g>
+      </svg>
+      <div class="chart-tooltip" id="chart-tooltip"></div>
+    </div>
+    <div class="chart-legend">
+      ${SERIES_META.map(s => `<button type="button" class="legend-btn ${hiddenSeries.has(s.key) ? 'muted' : ''}" data-toggle-series="${s.key}" data-hover-series="${s.key}">
+        <span class="dot ${s.key}"></span><span>${s.label}</span>
+      </button>`).join('')}
+    </div>`;
+}
+
+function channelSidebarCard(stats) {
+  const byType = stats.by_type || [];
+  const max = Math.max(1, ...byType.map(t => t.count));
+  const riskMap = Object.fromEntries((stats.by_risk || []).map(r => [r.risk, r.count]));
+  const totalRisk = Math.max(1, stats.analyzed || 1);
+
+  return `<section class="panel alive-item" style="display:flex;flex-direction:column;justify-content:space-between">
+    <div>
+      <div class="panel-header">
+        <div><h2>Répartition des canaux</h2><p class="subtitle">Survolez pour isoler · cliquez pour filtrer</p></div>
+      </div>
+      <div class="panel-body" style="padding-top:4px">
+        <div class="ranked-list">
+          ${byType.map(t => `<button type="button" class="ranked-item" data-hover-series="${esc(t.type)}" data-channel-jump="${esc(t.type)}">
+            <div class="ranked-top">
+              <span class="ranked-name"><span class="dot ${esc(t.type)}"></span>${esc(t.type)}</span>
+              <span class="ranked-nums">${intFmt.format(t.count)} · ${t.alerts} al.</span>
+            </div>
+            <div class="thin-rail"><div class="thin-fill ${esc(t.type)}" style="width:${Math.max(3, (t.count / max) * 100)}%"></div></div>
+          </button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="panel-body" style="border-top:1px solid var(--hairline)">
+      <h3 style="margin-bottom:10px">Niveaux de risque</h3>
+      <div class="ranked-list">
+        ${[['ELEVE', 'Élevé (≥ 75)'], ['MODERE', 'Modéré (35–74)'], ['FAIBLE', 'Faible (< 35)']].map(([key, lbl]) => {
+          const cnt = riskMap[key] || 0;
+          const pct = (cnt / totalRisk) * 100;
+          return `<button type="button" class="ranked-item" data-risk-jump="${key}">
+            <div class="ranked-top">
+              <span class="ranked-name"><span class="dot ${key}"></span>${lbl}</span>
+              <span class="ranked-nums">${intFmt.format(cnt)} (${pct.toFixed(1)}%)</span>
+            </div>
+            <div class="thin-rail"><div class="thin-fill ${key}" style="width:${Math.max(2, pct)}%"></div></div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  </section>`;
+}
+
+function txTableHtml(rows, { showAction = true } = {}) {
+  lastExportRows = rows;
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Identifiant</th><th>Canal</th><th>Émetteur</th><th>Bénéficiaire</th><th class="num-col">Montant</th><th>Risque</th><th class="num-col">Score</th><th>Horodatage</th>${showAction ? '<th class="num-col">Réseau</th>' : ''}</tr></thead>
+    <tbody>${rows.map((t, i) => `<tr class="alive-row" style="--row-i:${Math.min(i, 16)}">
+      <td>${copyableId(t.id)}</td>
+      <td>${dotLabel(t.type, t.type)}</td>
+      <td>${copyableId(t.source, t.source)}</td>
+      <td>${copyableId(t.target, t.target)}</td>
+      <td class="num-col mono cell-primary">${currency.format(t.amount)}</td>
+      <td>${dotLabel(t.risk || 'FAIBLE', riskLabels[t.risk] || 'En attente')}</td>
+      <td class="num-col">${scoreCell(t.score, t.risk)}</td>
+      <td class="mono">${esc(fmtDate(t.date))}</td>
+      ${showAction ? `<td class="num-col"><button type="button" class="button sm" data-graph="${esc(t.source)}">${icon('graph')}Graphe</button></td>` : ''}
+    </tr>`).join('') || `<tr><td colspan="${showAction ? 9 : 8}" class="subtitle" style="text-align:center;padding:32px">Aucune transaction trouvée</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+function alertTableHtml(rows) {
+  lastExportRows = rows;
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Dossier</th><th>Transaction</th><th>Motif principal</th><th>Statut</th><th class="num-col">Score</th><th>Création</th><th class="num-col">Action</th></tr></thead>
+    <tbody>${rows.map((a, i) => `<tr class="alive-row" style="--row-i:${Math.min(i, 16)}">
+      <td class="mono cell-primary">#${Number(a.id)}</td>
+      <td>${copyableId(a.transaction_id)}</td>
+      <td>${esc((a.reasons || [])[0] || 'Signalement automatique')}</td>
+      <td>${dotLabel(a.status, states[a.status])}</td>
+      <td class="num-col">${scoreCell(a.score, a.risk || 'ELEVE')}</td>
+      <td class="mono">${esc(fmtDate(a.created))}</td>
+      <td class="num-col"><button type="button" class="button sm primary" data-case="${Number(a.id)}">Examiner</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" class="subtitle" style="text-align:center;padding:32px">Aucune alerte dans cette sélection</td></tr>'}</tbody>
+  </table></div>`;
+}
 
 function pager(count) {
-  return `<div class="actions paging"><button class="button" data-page="-1" ${page===1?'disabled':''}>Précédent</button>
-    Page ${page}<button class="button" data-page="1" ${count<100?'disabled':''}>Suivant</button></div>`;
+  return `<div class="table-footer">
+    <span class="mono">Page ${page} · ${count} ligne(s)</span>
+    <div class="actions">
+      <button type="button" class="button sm" data-page="-1" ${page === 1 ? 'disabled' : ''}>Précédent</button>
+      <button type="button" class="button sm" data-page="1" ${count < 100 ? 'disabled' : ''}>Suivant</button>
+    </div>
+  </div>`;
 }
+
+function renderGraphSvg(center, edges) {
+  const peerMap = new Map();
+  for (const tx of edges) {
+    if (graphRiskOnly && (tx.score || 0) < 75) continue;
+    const peer = tx.source === center ? tx.target : tx.source;
+    if (peer && peer !== center) {
+      const cur = peerMap.get(peer) || { count: 0, maxScore: 0, volume: 0 };
+      cur.count += 1;
+      cur.volume += tx.amount || 0;
+      cur.maxScore = Math.max(cur.maxScore, tx.score || 0);
+      peerMap.set(peer, cur);
+    }
+  }
+  const peers = [...peerMap.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 12);
+  const w = 720, h = 400, cx = w / 2, cy = h / 2;
+  const nodes = peers.map(([id, meta], i) => {
+    const angle = (i * Math.PI * 2) / Math.max(peers.length, 1) - Math.PI / 2;
+    return { id, ...meta, x: cx + Math.cos(angle) * 235, y: cy + Math.sin(angle) * 145 };
+  });
+
+  return `<svg class="graph-svg" id="network-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Graphe relationnel ${esc(center)}">
+    ${nodes.map(n => {
+      const high = n.maxScore >= 75;
+      return `<g class="graph-edge" data-peer="${esc(n.id)}">
+        <line x1="${cx}" y1="${cy}" x2="${n.x}" y2="${n.y}" stroke="${high ? 'var(--s-cashout)' : 'var(--hairline-strong)'}" stroke-width="${high ? 2 : 1.25}" stroke-dasharray="${high ? '' : '4 4'}"/>
+        <text x="${(cx + n.x) / 2}" y="${(cy + n.y) / 2 - 6}" text-anchor="middle">${n.count} op.</text>
+      </g>`;
+    }).join('')}
+    ${nodes.map(n => {
+      const high = n.maxScore >= 75;
+      return `<g class="graph-node" data-account-node="${esc(n.id)}" data-peer="${esc(n.id)}" data-peer-vol="${Math.round(n.volume)}" data-peer-score="${n.maxScore}" data-peer-ops="${n.count}">
+        <circle cx="${n.x}" cy="${n.y}" r="20" fill="var(--bg-card)" stroke="${high ? 'var(--s-cashout)' : 'var(--hairline-strong)'}" stroke-width="${high ? 2 : 1.5}"/>
+        <circle cx="${n.x}" cy="${n.y}" r="4" fill="${high ? 'var(--s-cashout)' : 'var(--s-transfer)'}"/>
+        <text x="${n.x}" y="${n.y + 34}" text-anchor="middle">${esc(n.id)}</text>
+      </g>`;
+    }).join('')}
+    <g class="graph-node center-node">
+      <circle cx="${cx}" cy="${cy}" r="28" fill="var(--btn-primary-bg)"/>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:var(--btn-primary-fg);font-weight:500">${esc(center.slice(0, 7))}</text>
+    </g>
+    ${!nodes.length ? `<text x="${cx}" y="${cy + 58}" text-anchor="middle">Aucun voisin pour ce filtre</text>` : ''}
+  </svg>
+  <div class="chart-tooltip" id="graph-tooltip"></div>`;
+}
+
+function downloadCsv(rows, filename) {
+  if (!rows || !rows.length) { message('Aucune ligne à exporter'); return; }
+  const keys = Object.keys(rows[0]).filter(k => typeof rows[0][k] !== 'object');
+  const safe = v => '"' + String(v ?? '').replace(/^[=+@-]/, "'$&").replace(/"/g, '""') + '"';
+  const csv = [keys.join(','), ...rows.map(r => keys.map(k => safe(r[k])).join(','))].join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function content(route) {
+  const stats = await api('dashboard');
+  cachedStats = stats;
+
   switch (route) {
     case 'dashboard': {
-      const [stats,alerts] = await Promise.all([api('dashboard'), user.role==='admin'?[]:api('alerts')]);
-      return metrics(stats) + (user.role==='admin'?uploadForm:
-        `<section class="panel live-panel"><div class="toolbar"><h2>Alertes de l’agence</h2>${user.role==='analyst'?detection:''}
-        <a class="button" href="#alerts">Toutes les alertes</a></div>${alertTable(alerts.slice(0,8))}</section>`);
+      const detectBtn = user.role === 'analyst' ? `<button type="button" id="detect" class="button primary">${icon('shield')}Lancer la détection</button>` : '';
+      const adminBtn = user.role === 'admin' ? `<button type="button" id="load-paysim" class="button primary">${icon('upload')}Actualiser PaySim (5 000)</button>` : '';
+      const periodText = stats.by_day?.length ? `${stats.by_day[0].day.slice(5)} → ${stats.by_day[stats.by_day.length - 1].day.slice(5)}` : 'Agence ' + user.agency;
+      const alerts = user.role === 'admin' ? [] : await api('alerts?page=1');
+
+      return `
+        ${heading('Novembre 2026', periodText, `${detectBtn}${adminBtn}<button type="button" class="button" id="export-btn">${icon('download')}Exporter</button>`)}
+        ${kpiSection(stats)}
+        <div class="main-split">
+          <section class="panel alive-item" id="main-chart-panel">${buildMultiSeriesChart(stats)}</section>
+          ${channelSidebarCard(stats)}
+        </div>
+        ${user.role === 'admin' ? `
+          <section class="panel alive-item">
+            <div class="panel-header">
+              <div><h2>État des statuts d’investigation</h2><p class="subtitle">Source active : data/${esc(stats.dataset || 'paysim dataset.csv')}</p></div>
+              <div class="actions"><a class="button sm" href="#imports">Importation</a><a class="button sm" href="#users">Utilisateurs</a><a class="button sm" href="#settings">Seuil & audit</a></div>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Statut</th><th class="num-col">Dossiers</th></tr></thead>
+              <tbody>${['NOUVELLE', 'EN_COURS', 'CONFIRMEE', 'REJETEE', 'CLOTUREE'].map((st, i) => {
+                const cnt = (stats.by_status || []).find(s => s.status === st)?.count || 0;
+                return `<tr class="alive-row" style="--row-i:${i}"><td>${dotLabel(st, states[st])}</td><td class="num-col mono cell-primary">${intFmt.format(cnt)}</td></tr>`;
+              }).join('')}</tbody>
+            </table></div>
+          </section>` : `
+          <section class="panel alive-item">
+            <div class="panel-header">
+              <div><h2>File d’alertes prioritaires</h2><p class="subtitle">Opérations au score supérieur ou égal au seuil d’agence</p></div>
+              <a class="button sm" href="#alerts">Voir les ${intFmt.format(stats.alerts)} alertes →</a>
+            </div>
+            ${alertTableHtml(alerts.slice(0, 8))}
+          </section>`}`;
     }
-    case 'imports': return uploadForm;
+
     case 'alerts': {
-      const rows=await api('alerts?page='+page);
-      return `<section class="panel live-panel">${user.role==='analyst'?detection:''}${alertTable(rows)}${pager(rows.length)}</section>`;
+      const qs = new URLSearchParams({ page: String(page) });
+      if (alertStatusFilter) qs.set('status', alertStatusFilter);
+      const rows = await api('alerts?' + qs.toString());
+      const detectBtn = user.role === 'analyst' ? `<button type="button" id="detect" class="button primary">${icon('shield')}Lancer la détection</button>` : '';
+      return `
+        ${heading('Centre d’alertes', `${intFmt.format(stats.alerts)} dossiers`, `${detectBtn}<button type="button" class="button" id="export-btn">${icon('download')}Exporter</button>`)}
+        <div class="toolbar alive-item">
+          <div class="seg" role="tablist">
+            ${[['', 'Toutes'], ['NOUVELLE', 'Nouvelles'], ['EN_COURS', 'En cours'], ['CONFIRMEE', 'Confirmées'], ['REJETEE', 'Rejetées'], ['CLOTUREE', 'Clôturées']].map(([val, lbl]) =>
+              `<button type="button" class="${alertStatusFilter === val ? 'active' : ''}" data-alert-status="${val}">${lbl}</button>`).join('')}
+          </div>
+        </div>
+        <section class="panel alive-item">${alertTableHtml(rows)}${pager(rows.length)}</section>`;
     }
+
     case 'transactions': {
-      const rows=await api('transactions?page='+page);
-      return `<section class="panel live-panel">${grid(['Transaction','Émetteur','Bénéficiaire','Montant','Score'],rows.map(t=>
-        [esc(t.id),esc(t.source),esc(t.target),currency.format(t.amount),t.score===null?'À analyser':esc(t.score)+'/100']))}${pager(rows.length)}</section>`;
+      const params = new URLSearchParams({ page: String(page) });
+      if (txQuery) params.set('q', txQuery);
+      if (txRisk) params.set('risk', txRisk);
+      if (txType) params.set('type', txType);
+      const rows = await api('transactions?' + params.toString());
+      return `
+        ${heading('Transactions PaySim', txType || 'Tous les canaux', `<button type="button" class="button" id="export-btn">${icon('download')}Exporter CSV</button>`)}
+        <form id="tx-filter" class="toolbar alive-item">
+          <label class="search">${icon('search')}<input name="q" type="search" value="${esc(txQuery)}" placeholder="Compte ou identifiant…"></label>
+          <div class="seg">
+            ${[['', 'Tous'], ['CASH_OUT', 'Cash out'], ['TRANSFER', 'Transfer'], ['PAYMENT', 'Payment'], ['CASH_IN', 'Cash in'], ['DEBIT', 'Debit']].map(([v, l]) =>
+              `<button type="button" class="${txType === v ? 'active' : ''}" data-type-filter="${v}">${l}</button>`).join('')}
+          </div>
+          <select name="risk" aria-label="Risque">
+            <option value="">Tous les risques</option>
+            <option value="ELEVE" ${txRisk === 'ELEVE' ? 'selected' : ''}>Risque élevé</option>
+            <option value="MODERE" ${txRisk === 'MODERE' ? 'selected' : ''}>Risque modéré</option>
+            <option value="FAIBLE" ${txRisk === 'FAIBLE' ? 'selected' : ''}>Risque faible</option>
+          </select>
+          <button class="button primary">Filtrer</button>
+          ${(txQuery || txRisk || txType) ? '<button type="button" class="button" id="reset-filter">Réinitialiser</button>' : ''}
+        </form>
+        <section class="panel alive-item">${txTableHtml(rows)}${pager(rows.length)}</section>`;
     }
-    case 'notifications': {
-      const rows=await api('notifications');
-      return `<section class="panel live-panel">${grid(['Destinataire de test','Message','Envoi'],rows.map(n=>
-        [esc(n.recipient),esc(n.message),esc(n.status)]))}</section>`;
+
+    case 'graph': {
+      const top = await api('accounts');
+      if (!selectedAccount && top.length) selectedAccount = top[0].number;
+      if (!selectedAccount) return `${heading('Graphe réseau')}<section class="panel alive-item"><p class="subtitle" style="padding:24px">Aucun compte disponible</p></section>`;
+      const graph = await api('accounts/' + encodeURIComponent(selectedAccount) + '/graph');
+      const edges = graph.edges || [];
+      const incoming = edges.filter(t => t.target === selectedAccount).reduce((s, t) => s + t.amount, 0);
+      const outgoing = edges.filter(t => t.source === selectedAccount).reduce((s, t) => s + t.amount, 0);
+      const flagged = edges.filter(t => (t.score || 0) >= 75).length;
+
+      return `
+        ${heading('Graphe réseau', selectedAccount, `<div class="seg">
+          <button type="button" class="${!graphRiskOnly ? 'active' : ''}" data-graph-mode="all">Tous les liens</button>
+          <button type="button" class="${graphRiskOnly ? 'active' : ''}" data-graph-mode="risk">Risque ≥ 75</button>
+        </div>`)}
+        <form id="graph-select" class="toolbar alive-item">
+          <select id="top-account" name="preset" aria-label="Comptes actifs">
+            ${top.map(a => `<option value="${esc(a.number)}" ${a.number === selectedAccount ? 'selected' : ''}>${esc(a.number)} (${a.operations} op.)</option>`).join('')}
+          </select>
+          <label class="search">${icon('search')}<input name="account" value="${esc(selectedAccount)}" placeholder="Numéro de compte…"></label>
+          <button class="button primary">Explorer</button>
+        </form>
+        <div class="main-split">
+          <section class="panel alive-item">
+            <div class="panel-header">
+              <div><h2>Topologie directe</h2><p class="subtitle">Survolez un nœud pour inspecter les montants · cliquez pour pivoter</p></div>
+              <button type="button" class="button sm" data-ask-account="${esc(selectedAccount)}">${icon('chat')}Interroger l’assistant</button>
+            </div>
+            <div class="graph-stage" id="graph-stage">${renderGraphSvg(selectedAccount, edges)}</div>
+          </section>
+          <section class="panel alive-item">
+            <div class="panel-header"><div><h2>Bilan du compte</h2><p class="subtitle">Périmètre agence ${esc(user.agency)}</p></div></div>
+            <div class="panel-body">
+              <div class="detail-grid" style="margin-top:0">
+                <div><small>Compte</small><strong class="mono">${esc(selectedAccount)}</strong></div>
+                <div><small>Opérations</small><strong class="mono">${intFmt.format(edges.length)}${graph.truncated ? '+' : ''}</strong></div>
+                <div><small>Entrants</small><strong class="mono">${currency.format(incoming)}</strong></div>
+                <div><small>Sortants</small><strong class="mono">${currency.format(outgoing)}</strong></div>
+                <div><small>Contreparties</small><strong class="mono">${intFmt.format(Math.max(0, (graph.nodes?.length || 1) - 1))}</strong></div>
+                <div><small>Signalements</small><strong class="mono" style="color:var(--neg)">${intFmt.format(flagged)}</strong></div>
+              </div>
+              <div class="info-block">Les points rouges identifient les contreparties liées à au moins une opération de score ≥ 75.</div>
+            </div>
+          </section>
+        </div>
+        <section class="panel alive-item">
+          <div class="panel-header"><div><h2>Opérations du compte</h2><p class="subtitle">30 mouvements les plus récents</p></div></div>
+          ${txTableHtml(edges.slice(0, 30), { showAction: false })}
+        </section>`;
     }
-    case 'users': {
-      const rows=await api('users');
-      return `<section class="panel live-panel">${grid(['Nom','E-mail','Rôle'],rows.map(u=>[esc(u.name),esc(u.email),roleNames[u.role]]))}
-        <form id="new-user"><h2>Créer un utilisateur</h2><label class="field">Nom<input name="name" required maxlength="128"></label>
-        <label class="field">E-mail<input name="email" type="email" required></label>
-        <label class="field">Mot de passe<input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
-        <label class="field">Rôle<select name="role"><option value="analyst">Analyste</option><option value="manager">Responsable d’agence</option></select></label>
-        <p class="form-error" role="alert"></p><button class="button primary">Créer le compte</button></form></section>`;
+
+    case 'temporal': {
+      return `
+        ${heading('Chronologie & activité', 'Pas horaires PaySim')}
+        <section class="panel alive-item" id="main-chart-panel" style="margin-bottom:20px">${buildMultiSeriesChart(stats)}</section>
+        <section class="panel alive-item">
+          <div class="panel-header"><div><h2>Comptes les plus sollicités</h2><p class="subtitle">Classement par nombre de mouvements</p></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Compte</th><th class="num-col">Opérations</th><th class="num-col">Volume</th><th class="num-col">Alertes</th><th class="num-col">Action</th></tr></thead>
+            <tbody>${(stats.top_accounts || []).map((a, i) => `<tr class="alive-row" style="--row-i:${i}">
+              <td>${copyableId(a.account, a.account)}</td>
+              <td class="num-col mono">${intFmt.format(a.operations)}</td>
+              <td class="num-col mono cell-primary">${currency.format(a.volume)}</td>
+              <td class="num-col mono">${a.alerts}</td>
+              <td class="num-col"><button type="button" class="button sm" data-graph="${esc(a.account)}">Graphe</button></td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+        </section>`;
     }
+
     case 'assistant': {
-      const rows=await api('assistant/history');
-      return `<section class="panel live-panel"><form id="ask"><label class="field">Question sur une transaction ou les alertes
-        <input name="question" maxlength="600" required placeholder="Pourquoi TX-3 ?"></label><button class="button primary">Envoyer</button></form>
-        ${rows.map(r=>`<div class="notification-item"><strong>${esc(r.question)}</strong><p>${esc(r.answer)}</p></div>`).join('')}</section>`;
+      const [history, sampleAlerts] = await Promise.all([api('assistant/history'), api('alerts?page=1')]);
+      const topTx = sampleAlerts[0]?.transaction_id || 'TX-3';
+      const topAcc = stats.top_accounts?.[0]?.account || 'C985934102';
+      const ordered = [...history].reverse();
+      return `
+        ${heading('Assistant d’investigation', 'Requêtes structurées SQLite')}
+        <div class="main-split">
+          <section class="panel chat-shell alive-item">
+            <div class="chat-messages" id="messages">
+              <div class="message">Posez une question sur une référence de transaction, un compte PaySim ou demandez la synthèse des alertes.<small>Périmètre agence ${esc(user.agency)}</small></div>
+              ${ordered.map(r => `<div class="message user">${esc(r.question)}</div><div class="message">${esc(r.answer)}<small class="mono">${esc(r.created)} UTC</small></div>`).join('')}
+            </div>
+            <div class="suggestions">
+              <button type="button" class="button sm" data-suggest="Synthèse des alertes">Synthèse des alertes</button>
+              <button type="button" class="button sm" data-suggest="Analyse le compte ${esc(topAcc)}">Compte ${esc(topAcc)}</button>
+              <button type="button" class="button sm" data-suggest="Pourquoi ${esc(topTx)} ?">Dernière alerte</button>
+            </div>
+            <form id="ask" class="chat-input">
+              <input name="question" maxlength="600" required placeholder="Question sur une alerte ou un compte…">
+              <button class="button primary">Envoyer</button>
+            </form>
+          </section>
+          <section class="panel alive-item" style="align-self:start">
+            <div class="panel-header"><div><h2>Syntaxe reconnue</h2></div></div>
+            <div class="panel-body">
+              <div class="info-block">
+                <strong>Transactions</strong> : <span class="mono">${esc(shortId(topTx))}</span><br>
+                <strong>Comptes</strong> : <span class="mono">${esc(topAcc)}</span><br>
+                <strong>Bilan</strong> : <span class="mono">Synthèse des alertes</span>
+              </div>
+            </div>
+          </section>
+        </div>`;
     }
+
+    case 'notifications': {
+      const rows = await api('notifications');
+      return `
+        ${heading('Notifications simulées', `${intFmt.format(rows.length)} envois`)}
+        <section class="panel alive-item">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Client</th><th>Message</th><th>Canal</th><th>Statut</th><th>Date</th></tr></thead>
+            <tbody>${rows.map((n, i) => `<tr class="alive-row" style="--row-i:${Math.min(i, 16)}">
+              <td class="mono cell-primary">${esc(n.recipient)}</td>
+              <td>${esc(n.message)}</td>
+              <td class="mono">${esc(n.channel)}</td>
+              <td>${dotLabel('MODERE', n.status)}</td>
+              <td class="mono">${esc(fmtDate(n.created))}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="subtitle" style="text-align:center;padding:32px">Aucune notification</td></tr>'}</tbody>
+          </table></div>
+        </section>`;
+    }
+
     case 'reports': {
-      const report=await api('reports');
-      return metrics(report)+grid(['Statut','Nombre'],report.by_status.map(r=>[states[r.status],esc(r.count)]));
+      const report = await api('reports');
+      lastExportRows = report.by_type || [];
+      return `
+        ${heading('Rapport d’agence', `Agence ${report.agency}`, `<button type="button" class="button" id="export-btn">${icon('download')}Exporter synthèse</button>`)}
+        ${kpiSection(report)}
+        <div class="main-split">
+          <section class="panel alive-item" id="main-chart-panel">${buildMultiSeriesChart(report)}</section>
+          ${channelSidebarCard(report)}
+        </div>
+        <section class="panel alive-item">
+          <div class="panel-header"><div><h2>Décisions par statut</h2></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Statut</th><th class="num-col">Nombre de dossiers</th></tr></thead>
+            <tbody>${['NOUVELLE', 'EN_COURS', 'CONFIRMEE', 'REJETEE', 'CLOTUREE'].map((st, i) => {
+              const cnt = (report.by_status || []).find(s => s.status === st)?.count || 0;
+              return `<tr class="alive-row" style="--row-i:${i}"><td>${dotLabel(st, states[st])}</td><td class="num-col mono cell-primary">${intFmt.format(cnt)}</td></tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </section>`;
+    }
+
+    case 'imports': {
+      return `
+        ${heading('Importation de données', stats.dataset || 'CSV')}
+        <div class="main-split">
+          <section class="panel alive-item">
+            <div class="panel-header">
+              <div><h2>Jeu PaySim serveur</h2><p class="subtitle">Fichier détecté : data/${esc(stats.dataset || 'paysim dataset.csv')}</p></div>
+              <button type="button" class="button primary" id="load-paysim">${icon('upload')}Charger 5 000 opérations</button>
+            </div>
+            <div class="panel-body">
+              <form id="import">
+                <div class="dropzone">
+                  <p class="cell-primary" style="margin:0 0 6px">Téléverser un fichier CSV local (5 Mo max)</p>
+                  <p class="subtitle" style="margin:0 0 16px">Format PaySim ou colonnes id, source, target, amount, type, date</p>
+                  <input name="csv" type="file" accept=".csv,text/csv" required>
+                </div>
+                <p class="form-error" role="alert"></p>
+                <div class="actions" style="margin-top:16px">
+                  <button class="button primary">Importer le fichier</button>
+                  <button type="button" class="button" id="sample">Importer l’exemple (3 lignes)</button>
+                </div>
+              </form>
+            </div>
+          </section>
+          <section class="panel alive-item" style="align-self:start">
+            <div class="panel-header"><div><h2>Règles d’intégration</h2></div></div>
+            <div class="panel-body">
+              <div class="info-block">
+                L’import est atomique et ignore les doublons exacts. Les colonnes de soldes PaySim alimentent automatiquement l’évaluation du vidage de compte émetteur et des écarts bénéficiaires.
+              </div>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    case 'users': {
+      const rows = await api('users');
+      return `
+        ${heading('Utilisateurs', `${rows.length} comptes`)}
+        <div class="main-split">
+          <section class="panel alive-item">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th class="num-col">Action</th></tr></thead>
+              <tbody>${rows.map((u, i) => `<tr class="alive-row" style="--row-i:${i}">
+                <td class="cell-primary">${esc(u.name)}</td>
+                <td class="mono">${esc(u.email)}</td>
+                <td>${esc(roleNames[u.role])}</td>
+                <td>${dotLabel(u.active ? 'FAIBLE' : 'ELEVE', u.active ? 'Actif' : 'Désactivé')}</td>
+                <td class="num-col">${u.id === user.id ? '<span class="mono">Session</span>' :
+                  `<button type="button" class="button sm" data-toggle-user="${u.id}" data-role="${esc(u.role)}" data-active="${u.active ? 0 : 1}">${u.active ? 'Désactiver' : 'Réactiver'}</button>`}</td>
+              </tr>`).join('')}</tbody>
+            </table></div>
+          </section>
+          <section class="panel alive-item" style="align-self:start">
+            <div class="panel-header"><div><h2>Nouveau collaborateur</h2></div></div>
+            <div class="panel-body">
+              <form id="new-user">
+                <label class="field">Nom<input name="name" required maxlength="128"></label>
+                <label class="field">E-mail<input name="email" type="email" required></label>
+                <label class="field">Mot de passe (12+ car.)<input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+                <label class="field">Rôle<select name="role"><option value="analyst">Analyste</option><option value="manager">Responsable d’agence</option></select></label>
+                <p class="form-error" role="alert"></p>
+                <button class="button primary">Créer le compte</button>
+              </form>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    case 'settings': {
+      const [cfg, logs] = await Promise.all([api('settings'), api('audit')]);
+      return `
+        ${heading('Paramètres & audit', `Seuil ${cfg.threshold}/100`)}
+        <div class="main-split">
+          <section class="panel alive-item">
+            <div class="panel-header"><div><h2>Journal d’audit</h2><p class="subtitle">Dernières actions authentifiées</p></div></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>ID</th><th>Auteur</th><th>Opération</th><th>Date (UTC)</th></tr></thead>
+              <tbody>${logs.slice(0, 30).map((l, i) => `<tr class="alive-row" style="--row-i:${Math.min(i, 16)}">
+                <td class="mono">#${l.id}</td>
+                <td class="mono">#${esc(l.author)}</td>
+                <td class="mono cell-primary">${esc(l.action)}</td>
+                <td class="mono">${esc(l.created)}</td>
+              </tr>`).join('')}</tbody>
+            </table></div>
+          </section>
+          <section class="panel alive-item" style="align-self:start">
+            <div class="panel-header"><div><h2>Seuil d’alerte</h2></div></div>
+            <div class="panel-body">
+              <form id="settings-form">
+                <label class="field">Score minimum (1 à 100)<input name="threshold" type="number" min="1" max="100" required value="${esc(cfg.threshold)}"></label>
+                <p class="form-error" role="alert"></p>
+                <button class="button primary">Enregistrer</button>
+              </form>
+            </div>
+          </section>
+        </div>`;
     }
   }
 }
+
+/* Choreograph every component on load: staggered entrance + self-drawing SVG curves + live counters */
+function activateScreenChoreography() {
+  document.querySelectorAll('#content .alive-item').forEach((el, idx) => {
+    el.style.setProperty('--stagger', String(idx));
+  });
+
+  // Self-draw Bezier curves
+  document.querySelectorAll('.reactive-svg .series-path, .reactive-svg .mirror-path').forEach((p, idx) => {
+    if (typeof p.getTotalLength !== 'function') return;
+    const len = Math.ceil(p.getTotalLength());
+    p.style.transition = 'none';
+    p.style.strokeDasharray = `${len}`;
+    p.style.strokeDashoffset = `${len}`;
+    p.getBoundingClientRect();
+    p.style.transition = `stroke-dashoffset ${800 + idx * 70}ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, stroke-width 180ms ease`;
+    p.style.strokeDashoffset = '0';
+  });
+
+  // Count-up KPI digits
+  document.querySelectorAll('[data-count-target]').forEach(el => {
+    const target = Number(el.dataset.countTarget || 0);
+    const isMad = el.dataset.countSuffix === ' MAD';
+    if (!target) return;
+    const start = performance.now();
+    const dur = 480;
+    const step = now => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(target * eased);
+      el.textContent = isMad ? currency.format(val) : intFmt.format(val);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+function bindReactiveChart() {
+  const svg = document.querySelector('#reactive-svg');
+  const stage = document.querySelector('#chart-stage');
+  const tt = document.querySelector('#chart-tooltip');
+  const line = document.querySelector('#scrub-line');
+  const dots = document.querySelector('#scrub-dots');
+  const liveTotal = document.querySelector('#chart-live-total');
+  const liveSub = document.querySelector('#chart-live-sub');
+
+  if (svg && stage && activeChartPoints?.length) {
+    const defaultTotal = liveTotal?.textContent || '';
+    const defaultSub = liveSub?.textContent || '';
+
+    svg.addEventListener('mousemove', e => {
+      const rect = svg.getBoundingClientRect();
+      const relX = ((e.clientX - rect.left) / rect.width) * 740;
+      let nearest = activeChartPoints[0];
+      let best = Infinity;
+      for (const pt of activeChartPoints) {
+        const d = Math.abs(pt.x - relX);
+        if (d < best) { best = d; nearest = pt; }
+      }
+      line.setAttribute('x1', nearest.x);
+      line.setAttribute('x2', nearest.x);
+      line.style.opacity = '1';
+
+      dots.innerHTML = nearest.markers.map(m =>
+        `<circle cx="${nearest.x}" cy="${m.y}" r="4.5" fill="${m.color}" stroke="var(--bg-card)" stroke-width="1.8"/>`
+      ).join('');
+
+      const rowsHtml = nearest.markers
+        .slice()
+        .sort((a, b) => b.v - a.v)
+        .map(m => `<div class="tt-row"><span class="status-inline"><span class="dot ${m.key}"></span>${m.label}</span><strong>${chartMetric === 'volume' ? currency.format(m.v) : intFmt.format(m.v)}</strong></div>`)
+        .join('');
+
+      tt.innerHTML = `<div class="tt-head"><span>${esc(nearest.day)}</span><span>${intFmt.format(nearest.summary.alerts)} al.</span></div>${rowsHtml}`;
+      const stageRect = stage.getBoundingClientRect();
+      const rawLeft = e.clientX - stageRect.left + 14;
+      const clampedLeft = Math.min(stageRect.width - 216, Math.max(12, rawLeft));
+      tt.style.left = clampedLeft + 'px';
+      tt.classList.add('visible');
+
+      if (liveTotal && liveSub) {
+        liveTotal.textContent = chartMetric === 'volume'
+          ? currency.format(nearest.summary.volume || 0)
+          : chartMetric === 'alerts'
+            ? intFmt.format(nearest.summary.alerts || 0) + ' alertes'
+            : intFmt.format(nearest.summary.total || 0) + ' opérations';
+        liveSub.textContent = `Journée du ${nearest.day} · ${intFmt.format(nearest.summary.alerts || 0)} signalement(s) détecté(s)`;
+      }
+    });
+
+    svg.addEventListener('mouseleave', () => {
+      line.style.opacity = '0';
+      dots.innerHTML = '';
+      tt.classList.remove('visible');
+      if (liveTotal) liveTotal.textContent = defaultTotal;
+      if (liveSub) liveSub.textContent = defaultSub;
+    });
+  }
+
+  document.querySelectorAll('[data-hover-series]').forEach(el => {
+    const key = el.dataset.hoverSeries;
+    el.addEventListener('mouseenter', () => {
+      const targetSvg = document.querySelector('#reactive-svg');
+      if (!targetSvg || hiddenSeries.has(key)) return;
+      targetSvg.classList.add('has-focus');
+      targetSvg.querySelectorAll('.series-path').forEach(p => p.classList.toggle('focused', p.dataset.series === key));
+    });
+    el.addEventListener('mouseleave', () => {
+      const targetSvg = document.querySelector('#reactive-svg');
+      if (!targetSvg) return;
+      targetSvg.classList.remove('has-focus');
+      targetSvg.querySelectorAll('.series-path').forEach(p => p.classList.remove('focused'));
+    });
+  });
+
+  const netSvg = document.querySelector('#network-svg');
+  const netStage = document.querySelector('#graph-stage');
+  const netTt = document.querySelector('#graph-tooltip');
+  if (netSvg && netStage && netTt) {
+    netSvg.querySelectorAll('[data-account-node]').forEach(node => {
+      node.addEventListener('mouseenter', e => {
+        const peer = node.dataset.peer;
+        netSvg.classList.add('node-hover');
+        node.classList.add('hovered');
+        netSvg.querySelectorAll(`.graph-edge[data-peer="${peer}"]`).forEach(ed => ed.classList.add('hovered'));
+        netTt.innerHTML = `<div class="tt-head"><span>${esc(peer)}</span><span>Cliquer pour pivoter</span></div>
+          <div class="tt-row"><span>Opérations</span><strong>${esc(node.dataset.peerOps)}</strong></div>
+          <div class="tt-row"><span>Volume lié</span><strong>${currency.format(Number(node.dataset.peerVol || 0))}</strong></div>
+          <div class="tt-row"><span>Score max</span><strong>${esc(node.dataset.peerScore)} / 100</strong></div>`;
+        const r = netStage.getBoundingClientRect();
+        netTt.style.left = Math.min(r.width - 216, Math.max(12, e.clientX - r.left + 12)) + 'px';
+        netTt.style.top = Math.max(12, e.clientY - r.top - 24) + 'px';
+        netTt.classList.add('visible');
+      });
+      node.addEventListener('mouseleave', () => {
+        netSvg.classList.remove('node-hover');
+        netSvg.querySelectorAll('.hovered').forEach(x => x.classList.remove('hovered'));
+        netTt.classList.remove('visible');
+      });
+    });
+  }
+}
+
+/* ==========================================================================
+   TRACE-BOT: Draggable Waving Humanoid Robot Assistant + Quick Chat Popover
+   ========================================================================== */
+function mountTraceBot() {
+  if (document.querySelector('#robo-dock')) return;
+
+  const dock = document.createElement('div');
+  dock.id = 'robo-dock';
+  dock.className = 'robo-dock greet';
+  dock.innerHTML = `
+    <div class="robo-speech" id="robo-speech">Salut ! Déplace-moi ou clique pour discuter</div>
+    <button type="button" class="robo-btn" id="robo-trigger" aria-label="Assistant robot ScamTrace">
+      <svg class="robo-svg" viewBox="0 0 96 108" role="img" aria-hidden="true">
+        <defs>
+          <linearGradient id="roboArmor" x1="20" y1="12" x2="74" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="55%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <linearGradient id="roboCore" x1="34" y1="50" x2="62" y2="78" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2563eb"/>
+            <stop offset="55%" stop-color="#7c3aed"/>
+            <stop offset="100%" stop-color="#f43f5e"/>
+          </linearGradient>
+          <linearGradient id="roboVisor" x1="30" y1="24" x2="66" y2="44" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#1e1b4b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Anti-gravity pulsing ground shadow -->
+        <ellipse class="robo-ground-shadow" cx="48" cy="102" rx="22" ry="4.5" fill="#0f172a"/>
+
+        <!-- Levitating humanoid body -->
+        <g class="robo-body-float" id="robo-tilt-group">
+          <!-- Antenna -->
+          <line x1="48" y1="11" x2="48" y2="19" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>
+          <circle class="robo-antenna-tip" cx="48" cy="9" r="4.2" fill="#f43f5e"/>
+          <circle cx="46.8" cy="7.8" r="1.3" fill="#ffffff" opacity="0.8"/>
+
+          <!-- Waving Right Arm (viewer's right, raised and articulated) -->
+          <g class="robo-wave-arm">
+            <circle cx="65" cy="54" r="4.5" fill="#64748b"/>
+            <path d="M 66 54 Q 78 46 80 33" fill="none" stroke="url(#roboArmor)" stroke-width="7" stroke-linecap="round"/>
+            <!-- Articulated 3-finger waving hand -->
+            <g transform="translate(80, 31)">
+              <circle cx="0" cy="0" r="5" fill="url(#roboArmor)" stroke="#64748b" stroke-width="0.8"/>
+              <line x1="-3" y1="-4" x2="-5" y2="-9" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="0" y1="-5" x2="0" y2="-10.5" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="3" y1="-4" x2="5.5" y2="-8.5" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="-4.5" y1="-1" x2="-8.5" y2="-3.5" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <!-- Resting Left Arm -->
+          <g>
+            <circle cx="31" cy="54" r="4.5" fill="#64748b"/>
+            <path d="M 30 54 Q 21 62 24 73" fill="none" stroke="url(#roboArmor)" stroke-width="6.8" stroke-linecap="round"/>
+            <circle cx="24.5" cy="74" r="4.4" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+          </g>
+
+          <!-- Hover Legs & Thruster Boots -->
+          <path d="M 41 78 L 39 90" stroke="#64748b" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M 55 78 L 57 90" stroke="#64748b" stroke-width="5.5" stroke-linecap="round"/>
+          <rect x="34" y="88" width="10" height="6" rx="3" fill="url(#roboArmor)" stroke="#64748b" stroke-width="0.8"/>
+          <rect x="52" y="88" width="10" height="6" rx="3" fill="url(#roboArmor)" stroke="#64748b" stroke-width="0.8"/>
+          <ellipse cx="39" cy="95.5" rx="3.5" ry="1.6" fill="#38bdf8" opacity="0.85"/>
+          <ellipse cx="57" cy="95.5" rx="3.5" ry="1.6" fill="#38bdf8" opacity="0.85"/>
+
+          <!-- Humanoid Torso & ScamTrace Reactor Core -->
+          <rect x="32" y="48" width="32" height="31" rx="12" fill="url(#roboArmor)" stroke="#64748b" stroke-width="1"/>
+          <rect x="37" y="53" width="22" height="17" rx="7" fill="#0f172a"/>
+          <circle cx="48" cy="61.5" r="5.5" fill="url(#roboCore)"/>
+          <path d="M 46.2 59.5 H 49.5 A 1.2 1.2 0 0 1 49.5 61.5 H 46.8 A 1.2 1.2 0 0 0 46.8 63.8 H 50.2" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+
+          <!-- Neck -->
+          <rect x="44" y="43" width="8" height="6" rx="2" fill="#64748b"/>
+
+          <!-- Head & Side Ear-Pods -->
+          <rect x="22" y="28" width="5" height="12" rx="2.5" fill="url(#roboCore)"/>
+          <rect x="69" y="28" width="5" height="12" rx="2.5" fill="url(#roboCore)"/>
+          <rect x="25" y="18" width="46" height="28" rx="14" fill="url(#roboArmor)" stroke="#64748b" stroke-width="1"/>
+
+          <!-- Glass Visor -->
+          <rect x="30" y="23" width="36" height="19" rx="9.5" fill="url(#roboVisor)"/>
+          <path d="M 34 25.5 H 52" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.22"/>
+
+          <!-- Cursor-tracking glowing LED eyes & friendly smile -->
+          <g id="robo-pupils">
+            <g class="robo-eyes">
+              <ellipse cx="41" cy="32.5" rx="3.4" ry="3.8" fill="#38bdf8"/>
+              <ellipse cx="55" cy="32.5" rx="3.4" ry="3.8" fill="#38bdf8"/>
+              <circle cx="42" cy="31.2" r="1.1" fill="#ffffff"/>
+              <circle cx="56" cy="31.2" r="1.1" fill="#ffffff"/>
+            </g>
+            <path d="M 44 38 Q 48 41.2 52 38" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
+    </button>`;
+
+  const drawer = document.createElement('aside');
+  drawer.id = 'robo-drawer';
+  drawer.className = 'robo-drawer';
+  drawer.setAttribute('aria-label', 'Assistant rapide Trace-Bot');
+  drawer.innerHTML = `
+    <div class="robo-drawer-head">
+      <div>
+        <strong><span class="dot live"></span>Trace-Bot · Assistant</strong>
+        <small>Déplaçable partout sur votre écran</small>
+      </div>
+      <button type="button" class="icon-btn" id="robo-close" style="color:#fff" aria-label="Fermer">${icon('close')}</button>
+    </div>
+    <div class="robo-drawer-msgs" id="robo-msgs"></div>
+    <div class="robo-drawer-chips" id="robo-chips"></div>
+    <form class="robo-drawer-form" id="robo-form">
+      <input name="q" maxlength="400" placeholder="Ex. : Synthèse des alertes…" required>
+      <button class="button sm primary">Envoyer</button>
+    </form>`;
+
+  document.body.append(dock, drawer);
+  setTimeout(() => dock.classList.remove('greet'), 3800);
+
+  // Restore saved position if valid
+  try {
+    const saved = JSON.parse(localStorage.getItem(roboPosKey) || 'null');
+    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+      applyRoboPos(saved.x, saved.y);
+    }
+  } catch {}
+
+  function clampPos(x, y) {
+    const maxX = Math.max(12, window.innerWidth - 92);
+    const maxY = Math.max(12, window.innerHeight - 106);
+    return { x: Math.min(maxX, Math.max(12, x)), y: Math.min(maxY, Math.max(12, y)) };
+  }
+
+  function applyRoboPos(x, y) {
+    const p = clampPos(x, y);
+    dock.style.left = p.x + 'px';
+    dock.style.top = p.y + 'px';
+    dock.style.right = 'auto';
+    dock.style.bottom = 'auto';
+    positionDrawer();
+  }
+
+  function positionDrawer() {
+    if (!drawer.classList.contains('open')) return;
+    const r = dock.getBoundingClientRect();
+    const dw = Math.min(350, window.innerWidth * 0.9);
+    const dh = drawer.offsetHeight || 360;
+    let left = r.left + r.width / 2 > window.innerWidth / 2 ? r.right - dw : r.left;
+    left = Math.min(window.innerWidth - dw - 12, Math.max(12, left));
+    let top = r.top > dh + 20 ? r.top - dh - 12 : r.bottom + 12;
+    top = Math.min(window.innerHeight - dh - 12, Math.max(12, top));
+    drawer.style.left = left + 'px';
+    drawer.style.top = top + 'px';
+  }
+
+  function renderRoboConversation() {
+    const box = document.querySelector('#robo-msgs');
+    const chips = document.querySelector('#robo-chips');
+    if (!box || !chips) return;
+    const topAcc = cachedStats?.top_accounts?.[0]?.account || 'C985934102';
+
+    if (!user) {
+      box.innerHTML = `<div class="message">Bonjour ! Je suis <strong>Trace-Bot</strong>. Connectez-vous avec un profil Analyste, Responsable ou Admin pour interroger les données PaySim en direct.</div>`;
+      chips.innerHTML = `
+        <button type="button" class="button sm" data-fill-email="analyst@scamtrace.test">Profil Analyste</button>
+        <button type="button" class="button sm" data-fill-email="manager@scamtrace.test">Profil Responsable</button>`;
+      return;
+    }
+
+    if (!roboMessages.length) {
+      roboMessages.push({
+        from: 'bot',
+        text: user.role === 'admin'
+          ? `Bonjour ${user.name} ! Depuis votre espace Admin, vous pouvez charger 5 000 lignes PaySim, ajuster le seuil d’alerte ou gérer les analystes.`
+          : `Bonjour ${user.name} ! Posez-moi une question sur les ${intFmt.format(cachedStats?.alerts || 0)} alertes PaySim ou sur un compte comme ${topAcc}.`
+      });
+    }
+
+    box.innerHTML = roboMessages.map(m =>
+      `<div class="message ${m.from === 'user' ? 'user' : ''}">${esc(m.text)}</div>`
+    ).join('');
+    box.scrollTop = box.scrollHeight;
+
+    chips.innerHTML = user.role === 'admin'
+      ? `<button type="button" class="button sm" data-robo-nav="imports">Import PaySim</button>
+         <button type="button" class="button sm" data-robo-nav="settings">Seuil & audit</button>`
+      : `<button type="button" class="button sm" data-robo-ask="Synthèse des alertes">Synthèse</button>
+         <button type="button" class="button sm" data-robo-ask="Analyse le compte ${esc(topAcc)}">${esc(topAcc)}</button>
+         <button type="button" class="button sm" data-robo-nav="assistant">Plein écran →</button>`;
+  }
+
+  async function askTraceBot(question) {
+    if (!question) return;
+    roboMessages.push({ from: 'user', text: question });
+    renderRoboConversation();
+    if (!user) {
+      roboMessages.push({ from: 'bot', text: 'Connectez-vous d’abord pour interroger la base SQLite de votre agence.' });
+      renderRoboConversation();
+      return;
+    }
+    if (user.role === 'admin') {
+      const s = cachedStats || await api('dashboard');
+      roboMessages.push({ from: 'bot', text: `Agence ${user.agency} : ${intFmt.format(s.transactions)} transactions chargées, ${intFmt.format(s.alerts)} alertes actives.` });
+      renderRoboConversation();
+      return;
+    }
+    try {
+      const res = await api('assistant/messages', { method: 'POST', json: { question } });
+      roboMessages.push({ from: 'bot', text: res.answer });
+    } catch (err) {
+      roboMessages.push({ from: 'bot', text: err.message });
+    }
+    renderRoboConversation();
+    positionDrawer();
+  }
+
+  // Pointer drag + velocity tilt + click detection
+  let dragState = null;
+  const tiltGroup = dock.querySelector('#robo-tilt-group');
+
+  dock.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rect = dock.getBoundingClientRect();
+    dragState = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      lastX: e.clientX,
+      moved: false
+    };
+    dock.setPointerCapture(e.pointerId);
+    dock.classList.add('is-dragging');
+  });
+
+  dock.addEventListener('pointermove', e => {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > 6) dragState.moved = true;
+    if (dragState.moved) {
+      const vx = Math.max(-14, Math.min(14, (e.clientX - dragState.lastX) * 0.85));
+      dragState.lastX = e.clientX;
+      if (tiltGroup) tiltGroup.style.transform = `rotate(${vx.toFixed(1)}deg)`;
+      applyRoboPos(dragState.origX + dx, dragState.origY + dy);
+    }
+  });
+
+  function finishDrag(e) {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    const wasMoved = dragState.moved;
+    dock.classList.remove('is-dragging');
+    if (tiltGroup) tiltGroup.style.transform = '';
+    if (wasMoved) {
+      const r = dock.getBoundingClientRect();
+      localStorage.setItem(roboPosKey, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+    } else {
+      const open = !drawer.classList.contains('open');
+      drawer.classList.toggle('open', open);
+      dock.classList.toggle('drawer-open', open);
+      if (open) {
+        renderRoboConversation();
+        positionDrawer();
+        drawer.querySelector('input')?.focus();
+      }
+    }
+    dragState = null;
+  }
+
+  dock.addEventListener('pointerup', finishDrag);
+  dock.addEventListener('pointercancel', finishDrag);
+
+  window.addEventListener('resize', () => {
+    if (dock.style.left) {
+      const r = dock.getBoundingClientRect();
+      applyRoboPos(r.left, r.top);
+    }
+  });
+
+  drawer.querySelector('#robo-close').addEventListener('click', () => {
+    drawer.classList.remove('open');
+    dock.classList.remove('drawer-open');
+  });
+
+  drawer.querySelector('#robo-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const inp = e.target.elements.q;
+    const q = inp.value.trim();
+    if (!q) return;
+    inp.value = '';
+    await askTraceBot(q);
+  });
+
+  drawer.addEventListener('click', async e => {
+    const askBtn = e.target.closest('[data-robo-ask]');
+    if (askBtn) { await askTraceBot(askBtn.dataset.roboAsk); return; }
+    const navBtn = e.target.closest('[data-robo-nav]');
+    if (navBtn) {
+      drawer.classList.remove('open');
+      dock.classList.remove('drawer-open');
+      location.hash = navBtn.dataset.roboNav;
+    }
+  });
+}
+
+// Global cursor reactivity: card spotlight (--mx, --my) + TRACE-BOT eye tracking!
+document.addEventListener('pointermove', e => {
+  const card = e.target.closest?.('.kpi-card, .panel');
+  if (card) {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(0)}px`);
+    card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(0)}px`);
+  }
+  const pupils = document.querySelector('#robo-pupils');
+  const dock = document.querySelector('#robo-dock');
+  if (pupils && dock) {
+    const r = dock.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + 34;
+    const ang = Math.atan2(e.clientY - cy, e.clientX - cx);
+    const dist = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 260);
+    const ox = (Math.cos(ang) * 3.2 * dist).toFixed(2);
+    const oy = (Math.sin(ang) * 2.1 * dist).toFixed(2);
+    pupils.setAttribute('transform', `translate(${ox}, ${oy})`);
+  }
+}, { passive: true });
 
 async function render() {
   if (!user) return;
-  const version=++revision;
-  const route=allowed().includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  const version = ++revision;
+  const route = allowed().includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  if (!cachedStats) cachedStats = await api('dashboard').catch(() => null);
   frame(route);
   try {
-    const html=await content(route);
-    if(version===revision) document.querySelector('#content').innerHTML=html;
-  } catch(error) {
-    if(version===revision) document.querySelector('#content').innerHTML=`<p class="notice error">${esc(error.message)}</p><button id="retry" class="button">Réessayer</button>`;
+    const html = await content(route);
+    if (version === revision) {
+      document.querySelector('#content').innerHTML = html;
+      activateScreenChoreography();
+      bindReactiveChart();
+      const msgBox = document.querySelector('#messages');
+      if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+    }
+  } catch (error) {
+    if (version === revision) {
+      document.querySelector('#content').innerHTML = `<div class="info-block" style="color:var(--neg)">${esc(error.message)}</div><button type="button" id="retry" class="button" style="margin-top:12px">Réessayer</button>`;
+    }
   }
 }
 
+function openCommandPalette() {
+  if (!user) return;
+  dialog.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2>Recherche & navigation rapide</h2>
+      <button type="button" class="icon-btn" id="close" aria-label="Fermer">${icon('close')}</button>
+    </div>
+    <form id="cmd-search" style="margin-bottom:16px">
+      <label class="search">${icon('search')}<input name="q" placeholder="Rechercher un compte (ex. C985934102) ou transaction PS-…" autofocus></label>
+    </form>
+    <div class="ranked-list">
+      ${allowed().map(id => `<button type="button" class="ranked-item" data-cmd-route="${id}">
+        <div class="ranked-top"><span class="ranked-name">${icon(navMeta[id][1])}${navMeta[id][0]}</span><span class="ranked-nums">Aller →</span></div>
+      </button>`).join('')}
+    </div>`;
+  if (!dialog.open) dialog.showModal();
+}
+
 function transitions(status) {
-  const manager=user.role==='manager';
-  return {NOUVELLE:['EN_COURS'], EN_COURS:['EN_COURS','REJETEE',...(manager?['CONFIRMEE']:[])],
-    CONFIRMEE:manager?['CLOTUREE']:[], REJETEE:manager?['CLOTUREE']:[], CLOTUREE:[]}[status];
+  const manager = user.role === 'manager';
+  return {
+    NOUVELLE: ['EN_COURS'],
+    EN_COURS: ['EN_COURS', 'REJETEE', ...(manager ? ['CONFIRMEE'] : [])],
+    CONFIRMEE: manager ? ['CLOTUREE'] : [],
+    REJETEE: manager ? ['CLOTUREE'] : [],
+    CLOTUREE: []
+  }[status] || [];
 }
 
 async function openCase(id) {
-  const version=revision;
-  const [record,history]=await Promise.all([api('alerts/'+id),api('alerts/'+id+'/history')]);
-  const tx=await api('transactions/'+encodeURIComponent(record.transaction_id));
-  if(version!==revision || !user) return;
-  const choices=transitions(record.status);
-  dialog.innerHTML=`<div class="dialog-head"><h2 id="case-title">Dossier ${esc(tx.id)}</h2><button class="button" id="close">Fermer</button></div>
-    <div class="detail-grid"><div><small>Montant</small>${currency.format(tx.amount)}</div><div><small>Score</small>${record.score}/100</div>
-    <div><small>Émetteur</small>${esc(tx.source)}</div><div><small>Bénéficiaire</small>${esc(tx.target)}</div></div>
-    <p class="graph-info">${record.reasons.map(esc).join(' · ')}</p><h3>Historique</h3>
-    <ol class="timeline">${history.map(h=>`<li>${esc(h.created)} UTC · <strong>${states[h.status]}</strong><br>${esc(h.observation)}</li>`).join('')}</ol>
-    ${choices.length?`<form id="decision" data-id="${id}" data-status="${record.status}"><label class="field">Décision<select name="status" aria-label="Décision">
-    ${choices.map(s=>`<option value="${s}">${states[s]}</option>`).join('')}</select></label>
-    <label class="field">Observation<textarea name="observation" required maxlength="1500"></textarea></label>
-    <p class="form-error" role="alert"></p><button class="button primary">Enregistrer</button></form>`:''}`;
-  if(!dialog.open) dialog.showModal();
+  const version = revision;
+  const [record, history] = await Promise.all([api('alerts/' + id), api('alerts/' + id + '/history')]);
+  const tx = await api('transactions/' + encodeURIComponent(record.transaction_id));
+  if (version !== revision || !user) return;
+  const choices = transitions(record.status);
+  dialog.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><h2>Dossier #${Number(id)}</h2><p class="subtitle mono">${esc(shortId(tx.id))}</p></div>
+      <button type="button" class="icon-btn" id="close" aria-label="Fermer">${icon('close')}</button>
+    </div>
+    <div class="detail-grid">
+      <div><small>Montant</small><strong class="mono">${currency.format(tx.amount)}</strong></div>
+      <div><small>Score & statut</small><div style="display:flex;gap:12px;align-items:center">${scoreCell(record.score, record.risk)} ${dotLabel(record.status, states[record.status])}</div></div>
+      <div><small>Canal</small>${dotLabel(tx.type, tx.type)}</div>
+      <div><small>Date (UTC)</small><span class="mono">${esc(fmtDate(tx.date))}</span></div>
+      <div><small>Émetteur</small>${copyableId(tx.source, tx.source)}</div>
+      <div><small>Bénéficiaire</small>${copyableId(tx.target, tx.target)}</div>
+    </div>
+    <div class="info-block"><strong>Motifs :</strong> ${(record.reasons || []).map(esc).join(' · ') || 'Signalement automatique'}</div>
+    <div class="actions" style="margin:16px 0">
+      <button type="button" class="button sm" data-graph="${esc(tx.source)}">${icon('graph')}Graphe émetteur</button>
+      <button type="button" class="button sm" data-graph="${esc(tx.target)}">${icon('graph')}Graphe bénéficiaire</button>
+    </div>
+    <h3>Historique</h3>
+    <ol class="timeline" style="padding-left:0;margin:8px 0">${history.map(h => `<li style="padding:6px 0;border-bottom:1px solid var(--hairline)">${dotLabel(h.status, states[h.status])} <span class="mono" style="font-size:11px;color:var(--text-3)">${esc(h.created)} UTC</span><div style="margin-top:4px">${esc(h.observation)}</div></li>`).join('')}</ol>
+    ${choices.length ? `<form id="decision" data-id="${id}" data-status="${record.status}" style="margin-top:16px">
+      <label class="field">Décision<select name="status">${choices.map(s => `<option value="${s}">${states[s]}</option>`).join('')}</select></label>
+      <label class="field">Observation<textarea name="observation" required maxlength="1500" rows="3"></textarea></label>
+      <p class="form-error" role="alert"></p>
+      <button class="button primary">Enregistrer la décision</button>
+    </form>` : ''}`;
+  if (!dialog.open) dialog.showModal();
 }
 
 async function importData(file) {
-  if(file.size>5*1024*1024) throw Error('Le fichier dépasse 5 Mo.');
-  const result=await api('imports',{method:'POST',file});
+  if (!file || !file.size) throw Error('Sélectionnez un fichier CSV');
+  if (file.size > 5 * 1024 * 1024) throw Error('Fichier > 5 Mo : utilisez le chargement PaySim serveur');
+  const result = await api('imports', { method: 'POST', file });
+  cachedStats = null;
   await render();
-  message(`Import terminé : ${result.inserted} ajoutée(s), ${result.duplicates} doublon(s). Un analyste peut lancer la détection.`);
+  message(`${result.inserted} transaction(s) importée(s), ${result.duplicates} doublon(s)`);
 }
 
-document.addEventListener('submit',async event=>{
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCommandPalette();
+  }
+});
+
+document.addEventListener('change', event => {
+  if (event.target.id === 'top-account') {
+    selectedAccount = event.target.value;
+    render();
+  }
+});
+
+document.addEventListener('submit', async event => {
   event.preventDefault();
-  const form=event.target;
-  const button=form.querySelector('button:not([type="button"])');
-  if(!button || button.disabled) return;
-  button.disabled=true;
-  const data=Object.fromEntries(new FormData(form));
+  const form = event.target;
+  if (form.id === 'robo-form') return;
+  if (form.id === 'cmd-search') {
+    const q = (new FormData(form).get('q') || '').trim();
+    dialog.close();
+    if (q) { txQuery = q; page = 1; location.hash = 'transactions'; render(); }
+    return;
+  }
+  const button = form.querySelector('button:not([type="button"])');
+  if (!button || button.disabled) return;
+  const origHtml = button.innerHTML;
+  button.disabled = true;
+  button.innerHTML = `<span class="btn-spinner"></span>${button.textContent}`;
+  const data = Object.fromEntries(new FormData(form));
   try {
-    if(form.id==='login') {
-      const result=await api('auth/login',{method:'POST',json:data,anonymous:true});
-      token=result.access_token;
-      sessionStorage.setItem(sessionKey,token);
-      user=await api('auth/me');
+    if (form.id === 'login') {
+      const result = await api('auth/login', { method: 'POST', json: data, anonymous: true });
+      token = result.access_token;
+      sessionStorage.setItem(sessionKey, token);
+      user = await api('auth/me');
+      cachedStats = null;
+      roboMessages = [];
       await render();
-    } else if(form.id==='forgot') {
-      const email=(data.email||'').trim();
-      form.querySelector('.form-error').textContent='';
-      form.querySelector('.form-success').textContent=
-        `Si un compte actif est associé à ${email}, un lien de réinitialisation a été envoyé. En cas de besoin, contactez l’administrateur de votre agence.`;
-    } else if(form.id==='import') await importData(data.csv);
-    else if(form.id==='decision') {
-      await api('alerts/'+form.dataset.id,{method:'PATCH',json:{...data,expected_status:form.dataset.status}});
-      dialog.close(); await render(); message('Décision enregistrée dans l’historique.');
-    } else if(form.id==='new-user') {
-      await api('users',{method:'POST',json:data}); await render(); message('Compte créé.');
-    } else if(form.id==='ask') {
-      await api('assistant/messages',{method:'POST',json:data}); await render();
+    } else if (form.id === 'forgot') {
+      const email = (data.email || '').trim();
+      form.querySelector('.form-error').textContent = '';
+      form.querySelector('.form-success').textContent = `Si un compte actif correspond à ${email}, un lien de réinitialisation a été envoyé.`;
+    } else if (form.id === 'tx-filter') {
+      txQuery = (data.q || '').trim();
+      txRisk = data.risk || '';
+      page = 1;
+      await render();
+    } else if (form.id === 'graph-select') {
+      selectedAccount = (data.account || data.preset || '').trim();
+      await render();
+    } else if (form.id === 'import') {
+      await importData(data.csv);
+    } else if (form.id === 'decision') {
+      await api('alerts/' + form.dataset.id, { method: 'PATCH', json: { ...data, expected_status: form.dataset.status } });
+      dialog.close();
+      cachedStats = null;
+      await render();
+      message('Décision enregistrée');
+    } else if (form.id === 'new-user') {
+      await api('users', { method: 'POST', json: data });
+      await render();
+      message('Compte créé');
+    } else if (form.id === 'settings-form') {
+      await api('settings', { method: 'PATCH', json: { threshold: Number(data.threshold) } });
+      await render();
+      message('Seuil mis à jour');
+    } else if (form.id === 'ask') {
+      await api('assistant/messages', { method: 'POST', json: data });
+      await render();
     }
-  } catch(error) {
-    const errorBox=form.querySelector('.form-error');
-    if(errorBox && form.isConnected) errorBox.textContent=error.message;
+  } catch (error) {
+    const errorBox = form.querySelector('.form-error');
+    if (errorBox && form.isConnected) errorBox.textContent = error.message;
     else message(error.message);
-    if(form.id==='decision' && error.status===409) await openCase(form.dataset.id).catch(e=>message(e.message));
-  } finally {button.disabled=false;}
-});
-
-document.addEventListener('click',async event=>{
-  const button=event.target.closest('button');
-  if(!button || button.type==='submit' && button.form) return;
-  button.disabled=true;
-  try {
-    if(button.id==='forgot-password') forgotPasswordScreen(app.querySelector('#login input[name="email"]')?.value || '');
-    else if(button.id==='back-login') loginScreen(app.querySelector('#forgot input[name="email"]')?.value || '');
-    else if(button.dataset.case) await openCase(button.dataset.case);
-    else if(button.dataset.page) {page+=Number(button.dataset.page);await render();}
-    else if(button.id==='close') dialog.close();
-    else if(button.id==='retry') await render();
-    else if(button.id==='logout') {await api('auth/logout',{method:'POST'});signOutLocal();}
-    else if(button.id==='sample') await importData(new Blob([sample],{type:'text/csv'}));
-    else if(button.id==='detect') {
-      const result=await api('detections',{method:'POST'});await render();
-      message(`${result.analyzed} transaction(s) analysée(s), ${result.alerts_created} nouvelle(s) alerte(s).`);
+    if (form.id === 'decision' && error.status === 409) await openCase(form.dataset.id).catch(e => message(e.message));
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.innerHTML = origHtml;
     }
-  } catch(error) {message(error.message);}
-  finally {button.disabled=false;}
+  }
 });
 
-window.addEventListener('hashchange',()=>{page=1;dialog.close();render();});
-if(token) {
-  try {user=await api('auth/me'); await render();}
-  catch(error) {loginScreen();message(error.message);}
+document.addEventListener('click', async event => {
+  if (event.target.closest('#robo-dock') || event.target.closest('#robo-drawer')) {
+    const fillBtn = event.target.closest('[data-fill-email]');
+    if (fillBtn) {
+      const inp = app.querySelector('#login input[name="email"]');
+      if (inp) { inp.value = fillBtn.dataset.fillEmail; app.querySelector('#login input[name="password"]')?.focus(); }
+    }
+    return;
+  }
+  const themeBtn = event.target.closest('[data-theme-toggle]');
+  if (themeBtn) { setTheme(theme === 'dark' ? 'light' : 'dark'); return; }
+  if (event.target.closest('#pin-sidebar')) { toggleSidebarPin(); return; }
+
+  const copyBtn = event.target.closest('[data-copy]');
+  if (copyBtn) {
+    const val = copyBtn.dataset.copy;
+    navigator.clipboard?.writeText(val).catch(() => {});
+    const prev = copyBtn.textContent;
+    copyBtn.textContent = '✓ Copié';
+    setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = prev; }, 1100);
+    return;
+  }
+  const nodeEl = event.target.closest('[data-account-node]');
+  if (nodeEl) {
+    selectedAccount = nodeEl.dataset.accountNode;
+    if (location.hash === '#graph') await render();
+    else location.hash = 'graph';
+    return;
+  }
+  const button = event.target.closest('button');
+  if (!button || (button.type === 'submit' && button.form)) return;
+
+  if (button.id === 'menu') { document.querySelector('#sidebar')?.classList.toggle('open'); return; }
+  if (button.id === 'open-cmd') { openCommandPalette(); return; }
+  if (button.dataset.cmdRoute) { dialog.close(); location.hash = button.dataset.cmdRoute; return; }
+  if (button.dataset.fillEmail) {
+    const inp = app.querySelector('#login input[name="email"]');
+    if (inp) { inp.value = button.dataset.fillEmail; app.querySelector('#login input[name="password"]')?.focus(); }
+    return;
+  }
+  if (button.dataset.chartMetric) {
+    chartMetric = button.dataset.chartMetric;
+    const panel = document.querySelector('#main-chart-panel');
+    if (panel && cachedStats) {
+      panel.innerHTML = buildMultiSeriesChart(cachedStats);
+      activateScreenChoreography();
+      bindReactiveChart();
+    }
+    return;
+  }
+  if (button.dataset.toggleSeries) {
+    const k = button.dataset.toggleSeries;
+    if (hiddenSeries.has(k) && hiddenSeries.size < SERIES_META.length - 1) hiddenSeries.delete(k);
+    else if (!hiddenSeries.has(k) && hiddenSeries.size < SERIES_META.length - 1) hiddenSeries.add(k);
+    else hiddenSeries.delete(k);
+    const panel = document.querySelector('#main-chart-panel');
+    if (panel && cachedStats) {
+      panel.innerHTML = buildMultiSeriesChart(cachedStats);
+      activateScreenChoreography();
+      bindReactiveChart();
+    }
+    return;
+  }
+  if (button.dataset.typeFilter !== undefined) {
+    txType = button.dataset.typeFilter;
+    page = 1;
+    await render();
+    return;
+  }
+  if (button.dataset.channelJump) {
+    txType = button.dataset.channelJump;
+    page = 1;
+    if (location.hash === '#transactions') await render();
+    else location.hash = 'transactions';
+    return;
+  }
+  if (button.dataset.riskJump) {
+    txRisk = button.dataset.riskJump;
+    page = 1;
+    if (location.hash === '#transactions') await render();
+    else location.hash = 'transactions';
+    return;
+  }
+  if (button.dataset.graphMode) {
+    graphRiskOnly = button.dataset.graphMode === 'risk';
+    await render();
+    return;
+  }
+
+  const origHtml = button.innerHTML;
+  button.disabled = true;
+  try {
+    if (button.id === 'forgot-password') forgotPasswordScreen(app.querySelector('#login input[name="email"]')?.value || '');
+    else if (button.id === 'back-login') loginScreen(app.querySelector('#forgot input[name="email"]')?.value || '');
+    else if (button.id === 'export-btn') downloadCsv(lastExportRows, 'scamtrace-export.csv');
+    else if (button.id === 'reset-filter') { txQuery = ''; txRisk = ''; txType = ''; page = 1; await render(); }
+    else if (button.dataset.alertStatus !== undefined) { alertStatusFilter = button.dataset.alertStatus; page = 1; await render(); }
+    else if (button.dataset.suggest) {
+      await api('assistant/messages', { method: 'POST', json: { question: button.dataset.suggest } });
+      await render();
+    } else if (button.dataset.askAccount) {
+      await api('assistant/messages', { method: 'POST', json: { question: 'Analyse le compte ' + button.dataset.askAccount } });
+      location.hash = 'assistant';
+    } else if (button.dataset.toggleUser) {
+      await api('users/' + button.dataset.toggleUser, {
+        method: 'PATCH',
+        json: { role: button.dataset.role, active: button.dataset.active === '1' }
+      });
+      await render();
+      message('Utilisateur mis à jour');
+    } else if (button.dataset.graph) {
+      selectedAccount = button.dataset.graph;
+      dialog.close();
+      if (location.hash === '#graph') await render();
+      else location.hash = 'graph';
+    } else if (button.dataset.case) await openCase(button.dataset.case);
+    else if (button.dataset.page) { page += Number(button.dataset.page); await render(); }
+    else if (button.id === 'close') dialog.close();
+    else if (button.id === 'retry') await render();
+    else if (button.id === 'logout') { await api('auth/logout', { method: 'POST' }); signOutLocal(); }
+    else if (button.id === 'sample') await importData(new Blob([sample], { type: 'text/csv' }));
+    else if (button.id === 'load-paysim') {
+      button.innerHTML = `<span class="btn-spinner"></span>Analyse PaySim…`;
+      const result = await api('imports/paysim-local?limit=5000', { method: 'POST' });
+      cachedStats = null;
+      await render();
+      message(`${result.inserted} ajoutée(s), ${result.alerts_created} alerte(s)`);
+    } else if (button.id === 'detect') {
+      button.innerHTML = `<span class="btn-spinner"></span>Détection…`;
+      const result = await api('detections', { method: 'POST' });
+      cachedStats = null;
+      await render();
+      message(`${result.analyzed} analysée(s), ${result.alerts_created} alerte(s)`);
+    }
+  } catch (error) {
+    message(error.message);
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.innerHTML = origHtml;
+    }
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  page = 1;
+  dialog.close();
+  document.querySelector('#sidebar')?.classList.remove('open');
+  render();
+  window.scrollTo(0, 0);
+});
+
+mountTraceBot();
+
+if (token) {
+  try { user = await api('auth/me'); await render(); }
+  catch (error) { loginScreen(); message(error.message); }
 } else loginScreen();
