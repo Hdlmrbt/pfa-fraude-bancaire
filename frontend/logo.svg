@@ -1,19 +1,7 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-
-<g id="Generated icon">
-<g id="bottom-coin">
-<path id="Vector" d="M7 35C7 32.3478 9.63392 29.8043 14.3223 27.9289C19.0107 26.0536 25.3696 25 32 25C38.6304 25 44.9893 26.0536 49.6777 27.9289C54.3661 29.8043 57 32.3478 57 35V42C57 44.6522 54.3661 47.1957 49.6777 49.0711C44.9893 50.9464 38.6304 52 32 52C25.3696 52 19.0107 50.9464 14.3223 49.0711C9.63392 47.1957 7 44.6522 7 42V35Z" fill="#244de2" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
-<path id="Vector_2" d="M13 43V47M22 45V50M32 46V50M42 45V50M51 43V47" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
-</g>
-<g id="middle-coin">
-<path id="Vector_3" d="M7 28C7 25.3478 9.63392 22.8043 14.3223 20.9289C19.0107 19.0536 25.3696 18 32 18C38.6304 18 44.9893 19.0536 49.6777 20.9289C54.3661 22.8043 57 25.3478 57 28V35C57 37.6522 54.3661 40.1957 49.6777 42.0711C44.9893 43.9464 38.6304 45 32 45C25.3696 45 19.0107 43.9464 14.3223 42.0711C9.63392 40.1957 7 37.6522 7 35V28Z" fill="#7295ff" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
-<path id="Vector_4" d="M13 36V40M22 38V43M32 39V43M42 38V43M51 36V40" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
-</g>
-<g id="top-coin">
-<path id="Vector_5" d="M7 20C7 17.3478 9.63392 14.8043 14.3223 12.9289C19.0107 11.0536 25.3696 10 32 10C38.6304 10 44.9893 11.0536 49.6777 12.9289C54.3661 14.8043 57 17.3478 57 20V28C57 30.6522 54.3661 33.1957 49.6777 35.0711C44.9893 36.9464 38.6304 38 32 38C25.3696 38 19.0107 36.9464 14.3223 35.0711C9.63392 33.1957 7 30.6522 7 28V20Z" fill="#7295ff" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
-<path id="Vector_6" d="M13 28V33M22 31V36M32 32V36M42 31V36M51 28V33" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
-<path id="Vector_7" d="M32 30C45.8071 30 57 25.5228 57 20C57 14.4772 45.8071 10 32 10C18.1929 10 7 14.4772 7 20C7 25.5228 18.1929 30 32 30Z" fill="#edf1ff" stroke-width="2" stroke="#182f91"/>
-<path id="Vector_8" d="M32 26.5C43.0457 26.5 52 23.5899 52 20C52 16.4101 43.0457 13.5 32 13.5C20.9543 13.5 12 16.4101 12 20C12 23.5899 20.9543 26.5 32 26.5Z" fill="#edf1ff" stroke-width="1.5" stroke="#244de2"/>
-</g>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">ScamTrace logo</title>
+  <g id="symbol">
+    <path fill="#2563EB" d="M 102 28 H 148 A 16 16 0 0 1 148 60 H 102 A 26 26 0 0 0 102 112 H 154 A 58 58 0 0 1 154 228 H 84 A 16 16 0 0 1 84 196 H 154 A 26 26 0 0 0 154 144 H 102 A 58 58 0 0 1 102 28 Z"/>
+    <circle cx="196" cy="44" r="22" fill="#F43F5E"/>
+  </g>
 </svg>

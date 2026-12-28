@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from .db import audit, check_password, connection, hash_password, init_db
 from .investigation import detect, import_csv, timestamp
+from .load_paysim import find_paysim_file, load_into_db
 
 
 @asynccontextmanager
@@ -225,6 +226,18 @@ def import_status(batch:int,user=admin):
         return one(db,"SELECT * FROM imports WHERE id=? AND agency=?",(batch,user["agency"]))
 
 
+@app.post("/api/imports/paysim-local",status_code=201)
+def import_local_paysim(limit:int=Query(5000,ge=100,le=25000),user=admin):
+    """Import a representative slice directly from data/paysim dataset.csv on the server."""
+    def _run():
+        with connection() as db:
+            try:
+                return load_into_db(db,user,limit=limit,run_detect=True)
+            except (FileNotFoundError,ValueError,csv.Error) as exc:
+                raise HTTPException(422,str(exc)) from exc
+    return _run()
+
+
 @app.post("/api/detections")
 def analyze(user=analyst):
     with connection() as db:
@@ -257,13 +270,13 @@ def period(start:datetime|None,end:datetime|None):
 
 
 @app.get("/api/transactions")
-def transactions(q:str="",risk:str="",start:datetime|None=Query(None,alias="from"),end:datetime|None=Query(None,alias="to"),
+def transactions(q:str="",risk:str="",kind:str=Query("",alias="type"),start:datetime|None=Query(None,alias="from"),end:datetime|None=Query(None,alias="to"),
                  page:int=Query(1,ge=1),user=investigator):
     with connection() as db:
-        rows=many(db,TX+""" AND t.occurred>=? AND t.occurred<? AND (?='' OR r.level=?)
+        rows=many(db,TX+""" AND t.occurred>=? AND t.occurred<? AND (?='' OR r.level=?) AND (?='' OR t.kind=?)
             AND (instr(t.ref,?) OR instr(s.number,?) OR instr(d.number,?))
             ORDER BY t.occurred DESC,t.id DESC LIMIT 100 OFFSET ?""",
-            (user["agency"],*period(start,end),risk,risk,q,q,q,(page-1)*100))
+            (user["agency"],*period(start,end),risk,risk,kind,kind,q,q,q,(page-1)*100))
         return [decode_record(r) for r in rows]
 
 
@@ -271,6 +284,15 @@ def transactions(q:str="",risk:str="",start:datetime|None=Query(None,alias="from
 def transaction(ref:str,user=investigator):
     with connection() as db:
         return decode_record(one(db,TX+" AND t.ref=?",(user["agency"],ref)))
+
+
+@app.get("/api/accounts")
+def top_accounts(user=investigator):
+    with connection() as db:
+        return many(db,"""SELECT a.number, count(t.id) AS operations,
+            round(coalesce(sum(t.cents),0)/100.0, 2) AS volume
+            FROM accounts a JOIN transactions t ON (t.source=a.id OR t.target=a.id)
+            WHERE a.agency=? GROUP BY a.id ORDER BY operations DESC, a.number LIMIT 30""",(user["agency"],))
 
 
 @app.get("/api/accounts/{account}/timeline")
@@ -342,10 +364,41 @@ def notifications(user=investigator):
 
 
 def statistics(db,agency):
-    return one(db,"""SELECT count(*) AS transactions,count(r.id) AS analyzed,count(a.id) AS alerts,
+    base = one(db,"""SELECT count(*) AS transactions,count(r.id) AS analyzed,count(a.id) AS alerts,
         coalesce(sum(CASE WHEN a.id IS NOT NULL THEN cents END),0)/100.0 AS flagged_amount
         FROM transactions t LEFT JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
         LEFT JOIN alerts a ON a.result=r.id WHERE t.agency=?""",(agency,))
+    base["by_type"] = many(db,"""SELECT t.kind AS type, count(*) AS count,
+        round(coalesce(sum(t.cents),0)/100.0, 2) AS volume,
+        count(a.id) AS alerts
+        FROM transactions t LEFT JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
+        LEFT JOIN alerts a ON a.result=r.id
+        WHERE t.agency=? GROUP BY t.kind ORDER BY count DESC""",(agency,))
+    base["by_risk"] = many(db,"""SELECT r.level AS risk, count(*) AS count
+        FROM transactions t JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
+        WHERE t.agency=? GROUP BY r.level ORDER BY count DESC""",(agency,))
+    base["by_day"] = many(db,"""SELECT substr(t.occurred,1,10) AS day, count(*) AS total,
+        count(a.id) AS alerts, round(coalesce(sum(t.cents),0)/100.0, 2) AS volume
+        FROM transactions t LEFT JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
+        LEFT JOIN alerts a ON a.result=r.id
+        WHERE t.agency=? GROUP BY day ORDER BY day LIMIT 14""",(agency,))
+    base["by_day_type"] = many(db,"""SELECT substr(t.occurred,1,10) AS day, t.kind AS type,
+        count(*) AS count, round(coalesce(sum(t.cents),0)/100.0, 2) AS volume, count(a.id) AS alerts
+        FROM transactions t LEFT JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
+        LEFT JOIN alerts a ON a.result=r.id
+        WHERE t.agency=? GROUP BY day, t.kind ORDER BY day""",(agency,))
+    base["by_status"] = many(db,"SELECT status,count(*) AS count FROM ("+ALERT+") GROUP BY status",(agency,))
+    base["top_accounts"] = many(db,"""SELECT a.number AS account, count(t.id) AS operations,
+        round(coalesce(sum(t.cents),0)/100.0, 2) AS volume, count(al.id) AS alerts
+        FROM accounts a JOIN transactions t ON (t.source=a.id OR t.target=a.id)
+        LEFT JOIN results r ON r.tx=t.id AND r.model='baseline-v1'
+        LEFT JOIN alerts al ON al.result=r.id
+        WHERE a.agency=? GROUP BY a.id ORDER BY operations DESC, a.number LIMIT 10""",(agency,))
+    try:
+        base["dataset"] = find_paysim_file().name
+    except FileNotFoundError:
+        base["dataset"] = None
+    return base
 
 
 @app.get("/api/dashboard")
@@ -357,14 +410,14 @@ def dashboard(user=Depends(current)):
 @app.get("/api/reports")
 def report(user=manager):
     with connection() as db:
-        return {"agency":user["agency"],**statistics(db,user["agency"]),
-                "by_status":many(db,"SELECT status,count(*) AS count FROM ("+ALERT+") GROUP BY status",(user["agency"],))}
+        return {"agency":user["agency"],**statistics(db,user["agency"])}
 
 
 @app.post("/api/assistant/messages")
 def ask(body:Question,user=investigator):
     with connection() as db:
         match=re.search(r"\b(?:TX|PS)-[\w-]+",body.question,re.I)
+        acc_match=re.search(r"\b[CM]\d{4,}\b",body.question,re.I)
         ref=body.transaction_id or (match.group() if match else None)
         if ref:
             row=db.execute(TX+" AND t.ref=?",(user["agency"],ref)).fetchone()
@@ -374,13 +427,24 @@ def ask(body:Question,user=investigator):
                 answer=f"{ref} : analyse en attente."
             else:
                 reasons=", ".join(json.loads(row["reasons"])) or "aucun indicateur déclenché"
-                answer=f"{ref} : score {row['score']}/100, niveau {row['risk']}. Indices : {reasons}."
-        elif any(word in body.question.lower() for word in ("alerte","synthèse","résumé")):
+                answer=f"{ref} ({row['type']} · {row['amount']:,.2f} MAD) : score {row['score']}/100, niveau {row['risk']}. Émetteur {row['source']} → Bénéficiaire {row['target']}. Indices : {reasons}."
+        elif acc_match:
+            acc=acc_match.group().upper()
+            rows=many(db,TX+" AND (s.number=? OR d.number=?) ORDER BY t.occurred DESC LIMIT 200",(user["agency"],acc,acc))
+            if not rows:
+                answer,ref=f"Aucune opération trouvée pour le compte {acc}.",None
+            else:
+                inc=sum(r["amount"] for r in rows if r["target"]==acc)
+                out=sum(r["amount"] for r in rows if r["source"]==acc)
+                flg=sum(1 for r in rows if (r["score"] or 0)>=75)
+                answer=f"Compte {acc} : {len(rows)} opération(s) liée(s) · Flux entrants : {inc:,.2f} MAD · Flux sortants : {out:,.2f} MAD · Opérations à risque élevé : {flg}."
+                ref=acc
+        elif any(word in body.question.lower() for word in ("alerte","synthèse","résumé","type","stat")):
             data=statistics(db,user["agency"])
-            answer=f"{data['alerts']} alertes pour {data['analyzed']} opérations analysées dans votre agence."
+            answer=f"{data['alerts']} alertes détectées sur {data['analyzed']} opérations analysées (volume signalé : {data['flagged_amount']:,.2f} MAD)."
             ref="dashboard"
         else:
-            answer="Précisez un identifiant de transaction ou demandez une synthèse des alertes."
+            answer="Précisez un identifiant de transaction (PS-… / TX-…), un compte (ex. C985934102) ou demandez une synthèse des alertes."
         db.execute("INSERT INTO exchanges(author,question,answer,reference) VALUES (?,?,?,?)",(user["id"],body.question,answer,ref))
         return {"answer":answer,"reference":ref,"mode":"structured"}
 
