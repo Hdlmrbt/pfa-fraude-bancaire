@@ -1,0 +1,810 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{eso-pic}
+\usepackage{hyperref}
+
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\frenchbsetup{IndentFirst=false}
+
+% ── Configuration de hyperref ─────────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+}
+
+% ── Couleurs ──────────────────────────────────────────────────────────────────
+\definecolor{emsigreen}{RGB}{0, 160, 70}
+\definecolor{honorisred}{RGB}{180, 30, 40}
+
+% ── Macros du rapport ─────────────────────────────────────────────────────────
+\newcommand{\todo}[1]{\textcolor{red}{[À COMPLÉTER : #1]}}
+\newcommand{\tbd}{\textcolor{red}{\textbf{?}}}
+
+\newcommand{\logo}[1]{%
+  \IfFileExists{results/figures/#1}{\includegraphics[height=1.8cm]{results/figures/#1}}{%
+  \IfFileExists{../results/figures/#1}{\includegraphics[height=1.8cm]{../results/figures/#1}}{%
+  \IfFileExists{figures/#1}{\includegraphics[height=1.8cm]{figures/#1}}{%
+  \IfFileExists{../#1}{\includegraphics[height=1.8cm]{../#1}}{%
+  \IfFileExists{#1}{\includegraphics[height=1.8cm]{#1}}{%
+  \fbox{\color{red}[logo manquant : \detokenize{#1}]}}}}}}}
+
+\newcommand{\safefig}[4]{%
+  \begin{figure}[htbp]\centering
+  \IfFileExists{results/figures/#1}{\includegraphics[width=#2]{results/figures/#1}}{%
+  \IfFileExists{../results/figures/#1}{\includegraphics[width=#2]{../results/figures/#1}}{%
+  \IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}{%
+  \IfFileExists{../#1}{\includegraphics[width=#2]{../#1}}{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+  \fbox{\parbox[c][2.6cm][c]{#2}{\centering\color{red}[figure manquante : \detokenize{#1}]}}}}}}}%
+  \caption{#3}\label{#4}
+  \end{figure}}
+
+\begin{document}
+
+% ── Page de garde ─────────────────────────────────────────────────────────────
+\pagestyle{empty}
+
+\AddToShipoutPictureBG*{%
+  \AtPageLowerLeft{\textcolor{emsigreen}{\rule{0.8cm}{\paperheight}}}%
+}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+  \logo{logoEmsi.png}
+  &
+  \logo{honoris.png}
+\end{tabularx}
+
+\vspace{2.2cm}
+
+\begin{center}
+
+  {\Large\bfseries Rapport de Projet PFA}
+
+  \vspace{0.4cm}
+  {\large\bfseries 5\textsuperscript{ème} année}
+
+  \vspace{0.4cm}
+  {\large\bfseries Ingénierie Informatique et Réseaux (5IASDR G3)}
+
+  \vspace{1.5cm}
+  \noindent\rule{0.25\textwidth}{0.4pt}\quad
+  {\bfseries Sous le thème}
+  \quad\rule{0.25\textwidth}{0.4pt}
+
+  \vspace{1.2cm}
+  {\fontsize{20}{24}\selectfont\bfseries
+   \parbox{0.85\textwidth}{\centering
+     Développement d’une plateforme
+     intelligente de détection des fraudes
+     bancaires et de suivi des transactions
+     suspectes par Intelligence Artificielle
+     et analyse temporelle des graphes
+     transactionnels
+   }}
+
+\end{center}
+
+\vspace{1.5cm}
+
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+\textbf{Réalisé par :}
+
+Houda Lamrabet
+
+Iliass Moumni
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\textbf{Encadré par :}
+
+Mme. ORCHI Houda
+\end{minipage}
+
+\vspace{1.5cm}
+
+\begin{center}
+\textbf{Année Universitaire : 2026/2027}
+\end{center}
+
+\newpage
+\pagestyle{plain}
+
+% ─────────────────────────────────────────────────────────────
+% PAGES PRÉLIMINAIRES
+% ─────────────────────────────────────────────────────────────
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\section*{Remerciements}
+\addcontentsline{toc}{section}{Remerciements}
+
+Au terme de ce Projet de Fin d'Année, nous tenons tout d'abord à exprimer notre profonde gratitude à notre encadrante, Madame Houda Orchi, pour son accompagnement attentif, sa disponibilité et la pertinence de ses remarques tout au long de ce travail. Ses orientations méthodologiques et ses exigences de rigueur nous ont permis de mieux structurer notre réflexion, d'affiner la modélisation de notre système et de mener à bien la conception de cette plateforme dans les meilleures conditions.
+
+Nous adressons également nos sincères remerciements aux membres du jury qui ont accepté de lire ce rapport, d'évaluer notre travail et de nous faire part de leurs observations constructives lors de la soutenance. Leur regard extérieur constitue une étape essentielle dans l'aboutissement de ce projet.
+
+Nos remerciements s'étendent à l'ensemble du corps professoral et administratif de l'École Marocaine des Sciences de l'Ingénieur (EMSI) pour la qualité de l'enseignement dispensé au fil de notre parcours en Ingénierie Informatique et Réseaux. Les connaissances scientifiques, techniques et méthodologiques acquises durant ces années de formation ont formé le socle sur lequel repose ce projet.
+
+Nous remercions aussi nos camarades de promotion pour les échanges enrichissants, l'esprit d'entraide et les discussions techniques partagées tout au long de cette année universitaire.
+
+Enfin, nous exprimons notre reconnaissance la plus chaleureuse à nos parents, à nos familles et à nos proches pour leur patience, leur confiance et leur soutien moral constant. Leurs encouragements quotidiens nous ont donné la persévérance nécessaire pour mener ce projet jusqu'à son terme.
+
+\newpage
+
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+
+La transformation numérique du secteur bancaire s'accompagne d'une hausse soutenue du volume, de la rapidité et de la complexité des transactions financières, exposant les établissements à des schémas de fraude de plus en plus coordonnés. Les dispositifs classiques fondés sur des règles statiques ou sur l'examen isolé de chaque opération peinent à repérer les comportements impliquant plusieurs comptes et évoluant dans le temps. Ce rapport présente la conception, le développement et la validation de \textbf{ScamTrace}, une plateforme web intelligente de détection des fraudes bancaires et de suivi des transactions suspectes reposant sur l'Intelligence Artificielle, l'analyse temporelle des graphes transactionnels et une assistance conversationnelle.
+
+La démarche repose d'abord sur une étude approfondie du jeu de données PaySim, composé de 6\,362\,620 transactions simulées dont seulement 0,13\,\% sont frauduleuses et exclusivement concentrées sur les opérations de type \texttt{TRANSFER} et \texttt{CASH\_OUT}. À partir de cette analyse exploratoire, une chaîne de préparation respectant strictement la chronologie des opérations est conçue pour fusionner des caractéristiques transactionnelles, relationnelles (issues du multigraphe orienté des comptes) et temporelles (fréquence sur fenêtres glissantes, concentration et redistribution rapide de fonds). L'approche retenue combine un moteur de référence explicable, des modèles d'apprentissage automatique adaptés au déséquilibre des classes et un assistant conversationnel destiné à restituer les motifs de signalement en langage naturel.
+
+Sur le plan logiciel, la plateforme est architecturée autour d'un backend Python développé avec FastAPI et SQLite, offrant une authentification sécurisée, un contrôle d'accès par rôle (administrateur, analyste, responsable d'agence) cloisonné par agence, un import CSV atomique, un suivi complet du cycle de vie des alertes ainsi qu'une interface web interactive en HTML, CSS et JavaScript natif. L'ensemble de la solution fait l'objet de tests fonctionnels et de sécurité automatisés validant le parcours complet, de l'importation des données jusqu'à la clôture d'un dossier d'investigation.
+
+\vspace{0.4cm}
+\noindent\textbf{Mots-clés :} détection de fraude bancaire ; Intelligence Artificielle ; graphes transactionnels ; analyse temporelle ; apprentissage automatique ; assistant conversationnel ; FastAPI.
+
+\newpage
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+The digital transformation of the banking sector has led to a sustained rise in the volume, speed and complexity of financial transactions, exposing institutions to increasingly coordinated fraud schemes. Traditional systems based on static rules or on the isolated inspection of each operation struggle to identify behaviours involving multiple accounts and evolving over time. This report presents the design, development and validation of \textbf{ScamTrace}, an intelligent web platform for bank fraud detection and suspicious transaction monitoring built upon Artificial Intelligence, temporal analysis of transaction graphs and conversational assistance.
+
+The methodology begins with an in-depth exploratory analysis of the PaySim dataset, consisting of 6,362,620 simulated transactions of which only 0.13\% are fraudulent and exclusively concentrated in \texttt{TRANSFER} and \texttt{CASH\_OUT} operations. Based on these findings, a strictly chronological preparation pipeline is designed to fuse transactional, relational (derived from the directed multigraph of accounts) and temporal features (sliding-window frequency, rapid fund concentration and redistribution). The proposed architecture combines an explainable rule-based baseline, supervised machine learning models tailored to severe class imbalance, and a conversational assistant providing natural language explanations grounded in real platform data.
+
+From a software engineering standpoint, the platform relies on a Python backend built with FastAPI and SQLite, providing secure authentication, agency-scoped role-based access control (administrator, analyst, branch manager), atomic CSV ingestion, full alert lifecycle traceability and an interactive web frontend built with native HTML, CSS and JavaScript. Automated functional and security test suites validate the complete workflow, from data ingestion to final investigation closure.
+
+\vspace{0.4cm}
+\noindent\textbf{Keywords:} bank fraud detection; Artificial Intelligence; transaction graphs; temporal analysis; machine learning; conversational assistant; FastAPI.
+
+\newpage
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\addcontentsline{toc}{section}{Liste des figures}
+\newpage
+
+\listoftables
+\addcontentsline{toc}{section}{Liste des tableaux}
+\newpage
+
+\section*{Liste des abréviations}
+\addcontentsline{toc}{section}{Liste des abréviations}
+
+\begin{tabular}{ll}
+    \textbf{API} & Application Programming Interface \\
+    \textbf{AUC-PR} & Area Under the Precision-Recall Curve \\
+    \textbf{CRISP-DM} & Cross-Industry Standard Process for Data Mining \\
+    \textbf{CSV} & Comma-Separated Values \\
+    \textbf{DL} & Deep Learning \\
+    \textbf{EDA} & Exploratory Data Analysis (Analyse exploratoire des données) \\
+    \textbf{GNN} & Graph Neural Network \\
+    \textbf{HTTP} & Hypertext Transfer Protocol \\
+    \textbf{IA} & Intelligence Artificielle \\
+    \textbf{JSON} & JavaScript Object Notation \\
+    \textbf{LLM} & Large Language Model (Grand modèle de langage) \\
+    \textbf{MCD} & Modèle Conceptuel de Données \\
+    \textbf{ML} & Machine Learning \\
+    \textbf{MLD} & Modèle Logique de Données \\
+    \textbf{MLP} & Multilayer Perceptron \\
+    \textbf{PBKDF2} & Password-Based Key Derivation Function 2 \\
+    \textbf{PFA} & Projet de Fin d'Année \\
+    \textbf{RAG} & Retrieval-Augmented Generation \\
+    \textbf{RBAC} & Role-Based Access Control \\
+    \textbf{REST} & Representational State Transfer \\
+    \textbf{SHAP} & SHapley Additive exPlanations \\
+    \textbf{SQL} & Structured Query Language \\
+    \textbf{UML} & Unified Modeling Language \\
+\end{tabular}
+
+\newpage
+
+% ─────────────────────────────────────────────────────────────
+% INTRODUCTION GÉNÉRALE
+% ─────────────────────────────────────────────────────────────
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\section*{Introduction générale}
+\addcontentsline{toc}{section}{Introduction générale}
+
+La généralisation des services bancaires en ligne, des virements instantanés et des applications mobiles de paiement a profondément transformé les usages financiers. Cette accélération numérique offre aux clients une accessibilité continue et une exécution quasi immédiate de leurs opérations, mais elle entraîne aussi une croissance constante du volume et de la diversité des transactions traitées chaque jour par les établissements bancaires. Parallèlement, les tentatives de fraude se sont professionnalisées et adaptées à ces nouveaux canaux. Les schémas frauduleux ne se réduisent plus à une opération isolée de montant inhabituel ; ils prennent fréquemment la forme de mouvements coordonnés entre plusieurs comptes interconnectés, de concentrations suivies de redistributions rapides de fonds ou de séquences répétitives sur des intervalles temporels courts. Pour les banques, prévenir et détecter ces activités représente un double enjeu : limiter les pertes financières directes et préserver la confiance des clients en évitant les blocages injustifiés.
+
+Face à ces pratiques évolutives, les systèmes traditionnels fondés sur des règles statiques ou sur l'examen individuel de chaque opération montrent rapidement leurs limites. Une transaction peut paraître parfaitement légitime observée isolément, alors que son insertion dans un réseau de comptes et dans une chronologie récente révèle une anomalie caractérisée. Pour repérer efficacement de tels comportements, il devient nécessaire de combiner trois sources d'information complémentaires : les attributs propres de la transaction, les relations entre comptes mises en évidence par la représentation sous forme de graphe transactionnel, et la dynamique temporelle qui reflète la fréquence, la succession et les ruptures d'activité. Ces trois dimensions sont indissociables, car une relation financière n'a de sens que replacée dans une chronologie, et une séquence temporelle n'est suspecte qu'au regard du profil habituel du compte.
+
+Le facteur temps et l'explicabilité conditionnent directement la valeur opérationnelle d'un dispositif antifraude. Une fraude repérée plusieurs jours après les faits laisse peu de chances de récupérer les fonds détournés, alors qu'une alerte émise rapidement permet d'intervenir avant leur dispersion. Néanmoins, la rapidité de détection reste insuffisante si les résultats demeurent opaques : un score dépourvu de justification lisible est difficilement exploitable par l'analyste chargé de l'enquête ou par le responsable d'agence appelé à valider une décision sensible. L'Intelligence Artificielle permet d'exploiter ces volumes de données à grande échelle, tandis que les assistants conversationnels offrent une interface naturelle pour interroger les résultats et accompagner l'investigation.
+
+C'est dans ce cadre que s'inscrit notre Projet de Fin d'Année, intitulé \textit{Développement d'une plateforme intelligente de détection des fraudes bancaires et de suivi des transactions suspectes par Intelligence Artificielle et analyse temporelle des graphes transactionnels}, matérialisé par la plateforme \textbf{ScamTrace}. Ce travail vise à répondre à la problématique suivante : comment détecter efficacement les transactions potentiellement frauduleuses, identifier des comportements suspects à partir de l'analyse temporelle des graphes transactionnels et faciliter leur interprétation grâce à un assistant conversationnel fiable ? Cette question est développée en détail au chapitre~\ref{chap:contexte}.
+
+L'objectif est de concevoir et de réaliser une application web modulaire et sécurisée, développée principalement en Python, capable d'ingérer des flux de transactions, d'évaluer le niveau de risque de chaque opération, de visualiser les graphes de comptes et leur chronologie, d'encadrer le traitement collaboratif des alertes et de restituer des explications traçables en langage naturel. Le système ne remplace pas l'expertise humaine : il priorise et documente les anomalies, la confirmation définitive d'une fraude et la clôture du dossier revenant toujours aux profils habilités, à savoir l'analyste et le responsable d'agence.
+
+Sur le plan méthodologique, la démarche s'appuie d'abord sur l'exploration du jeu de données public PaySim, composé de plus de six millions de transactions simulées où les fraudes ne représentent que 0,13\,\% des opérations. Le choix d'un jeu simulé s'explique par la confidentialité stricte des données bancaires réelles, tout en fournissant un cadre volumineux et reproductible. Le projet met un accent particulier sur trois exigences : le respect de l'ordre chronologique afin d'exclure toute fuite d'information du futur vers le passé, l'usage de métriques adaptées au déséquilibre des classes (précision, rappel, score F1 et aire sous la courbe précision-rappel), ainsi que le cloisonnement sécurisé des accès par rôle et par agence.
+
+Ce travail apporte ainsi trois contributions principales : une chaîne de détection qui dépasse l'opération isolée en combinant dimensions transactionnelle, relationnelle et temporelle ; un environnement unifié rassemblant scoring, visualisation de graphes, suivi d'alertes et assistant conversationnel ; et un socle logiciel documenté, traçable et validé par des tests automatisés fonctionnels et de sécurité.
+
+Le présent rapport s'organise en quatre chapitres. Le premier chapitre expose le contexte du projet, la digitalisation bancaire, les typologies de fraude, la problématique, l'étude comparative et les limites de l'existant, la présentation de la solution proposée ainsi que la méthodologie et la planification. Le deuxième chapitre présente l'analyse des besoins et la modélisation du système à travers les diagrammes UML (cas d'utilisation, classes et trois diagrammes de séquence) et la conception des données (MCD et MLD). Le troisième chapitre détaille les modules intelligents, de l'exploration et du prétraitement de PaySim à l'analyse des graphes et du temps, la fusion des caractéristiques, la modélisation prédictive, le scoring, l'explicabilité, l'assistant conversationnel basé sur LLM et l'évaluation des modèles. Enfin, le quatrième chapitre décrit la réalisation technique du backend et du frontend, l'intégration des modules d'Intelligence Artificielle, les interfaces réalisées ainsi que les tests fonctionnels, de sécurité et la validation globale de la plateforme.
+
+\newpage
+
+% ==========================================================
+% CHAPITRE 1 : CONTEXTE DU PROJET ET ÉTUDE DE L'EXISTANT
+% ==========================================================
+
+\section{Contexte du projet et étude de l'existant}
+\label{chap:contexte}
+
+\subsection*{Introduction}
+
+Ce premier chapitre pose le cadre général du projet avant d'aborder la modélisation et la conception technique. Comprendre les mutations actuelles du secteur bancaire, la diversité des mécanismes frauduleux et les forces comme les insuffisances des dispositifs déjà en place constitue un préalable indispensable pour justifier les choix d'architecture et d'Intelligence Artificielle présentés dans les chapitres suivants. Le chapitre examine successivement le contexte de la digitalisation bancaire, les principales typologies de fraude, la problématique centrale du projet, l'étude comparative et critique de l'existant, la présentation de la solution proposée avec ses objectifs, et enfin la méthodologie de gestion de projet et la planification retenues.
+
+\subsection{Contexte général et digitalisation des transactions bancaires}
+
+Au cours de la dernière décennie, le secteur bancaire a connu une mutation structurelle portée par la dématérialisation des services financiers. Le recours massif aux portails de banque en ligne, aux applications mobiles de paiement, aux portefeuilles électroniques (\textit{mobile money}) et aux virements instantanés a profondément modifié le rythme et la nature des échanges. Les opérations ne transitent plus majoritairement par le guichet physique d'une agence, mais s'exécutent de manière continue, à toute heure et sur des canaux multiples.
+
+Cette digitalisation apporte des gains majeurs en accessibilité et en fluidité pour les particuliers comme pour les entreprises, mais elle élargit simultanément la surface d'exposition aux attaques financières. L'instantanéité des transferts réduit drastiquement la fenêtre temporelle dont disposent les établissements pour vérifier une opération avant que les fonds ne soient dispersés sur plusieurs comptes ou retirés en espèces. Parallèlement, la croissance exponentielle du nombre de transactions rend impossible une supervision humaine systématique. Les directions des risques et les cellules antifraude doivent désormais traiter des flux volumineux tout en maintenant une grande réactivité, une traçabilité rigoureuse de chaque décision et un niveau minimal de friction pour les clients légitimes.
+
+\subsection{Typologies des fraudes bancaires}
+
+La fraude bancaire recouvre des modes opératoires hétérogènes qui évoluent rapidement pour contourner les contrôles existants. Une première catégorie regroupe les fraudes par usurpation d'identité ou prise de contrôle de compte (\textit{Account Takeover}), dans lesquelles un tiers malveillant obtient les identifiants d'un client par hameçonnage (\textit{phishing}) ou ingénierie sociale afin d'initier des virements vers des comptes externes et de vider le solde disponible.
+
+Une deuxième catégorie concerne les anomalies comportementales sur le montant ou la fréquence des opérations, telles que l'exécution d'un transfert inhabituellement élevé par rapport à l'historique du titulaire, ou l'envoi en rafale de multiples transactions de faible montant visant à rester sous les seuils de détection statiques, pratique connue sous le nom de fractionnement (\textit{smurfing}).
+
+Enfin, une troisième catégorie, particulièrement difficile à détecter par les outils conventionnels, repose sur des réseaux coordonnés de comptes bancaires. Des comptes intermédiaires, souvent appelés comptes «~mules~», reçoivent des fonds en provenance de plusieurs sources (concentration ou \textit{fan-in}), puis les redistribuent très rapidement vers d'autres bénéficiaires (redistribution ou \textit{fan-out}). D'autres schémas exploitent des chaînes de transferts successifs en cascade ou des transferts circulaires formant des cycles entre comptes afin de masquer l'origine réelle des capitaux. Dans l'ensemble de ces situations, le caractère suspect ne ressort pleinement qu'en observant simultanément la transaction, son voisinage relationnel et sa chronologie.
+
+\subsection{Problématique}
+
+La détection automatisée des fraudes bancaires se heurte à un ensemble de verrous techniques et opérationnels imbriqués. D'abord, les données transactionnelles se caractérisent par un déséquilibre extrême entre opérations légitimes et frauduleuses, ces dernières représentant souvent moins de 0,2\,\% du volume total. Ensuite, les comportements financiers évoluent dans le temps et les fraudeurs adaptent en permanence leurs stratégies, ce qui dégrade rapidement les modèles figés. Par ailleurs, les systèmes qui analysent chaque transaction de manière isolée ne perçoivent ni les dépendances entre comptes ni la dynamique temporelle des flux. Enfin, la réduction des fausses alertes demeure un impératif métier : un taux excessif de faux positifs surcharge les analystes et nuit à la relation client, tandis qu'un score opaque sans explication reste difficilement exploitable lors d'une investigation ou d'un audit.
+
+La problématique centrale de ce projet se formule donc ainsi :
+
+\begin{quote}
+\textit{Comment concevoir et développer une plateforme intelligente capable de détecter les transactions bancaires potentiellement frauduleuses, d'identifier des comportements suspects à partir de l'analyse temporelle des graphes transactionnels et de faciliter leur interprétation grâce à un assistant conversationnel fondé sur l'Intelligence Artificielle ?}
+\end{quote}
+
+Cette interrogation conduit à trois axes de réflexion complémentaires : comment construire des variables et des modèles capables de détecter efficacement des fraudes très minoritaires sans multiplier les fausses alertes ; comment modéliser conjointement les relations entre comptes et leur évolution chronologique tout en respectant strictement la causalité temporelle ; et comment unifier la détection, la visualisation interactive, la gouvernance humaine des alertes et l'assistance conversationnelle au sein d'une plateforme sécurisée.
+
+\subsection{Étude de l'existant}
+
+\subsubsection{Solutions existantes et analyse comparative}
+
+Pour faire face à la fraude, les établissements financiers et les éditeurs spécialisés mobilisent différentes familles de solutions. Les systèmes historiques reposent sur des moteurs de règles expertes (tels que les modules de conformité paramétrables intégrés aux progiciels bancaires) qui appliquent des conditions logiques prédéfinies sur les montants, les plafonds journaliers ou les listes de surveillance. À un niveau plus avancé, des plateformes analytiques industrielles comme SAS Fraud Management, FICO Falcon Fraud Manager ou Feedzai s'appuient sur des modèles de Machine Learning supervisé entraînés sur de vastes historiques transactionnels pour attribuer un score de risque en temps réel.
+
+Plus récemment, des solutions orientées graphes telles que Linkurious Enterprise ou des architectures couplant Neo4j à des pipelines analytiques ont vu le jour pour permettre aux enquêteurs de visualiser des réseaux de comptes, de détecter des communautés suspectes et de retracer des circuits de blanchiment. Enfin, les travaux récents en Intelligence Artificielle explorent l'usage de modèles d'apprentissage profond (réseaux séquentiels et réseaux de neurones sur graphes) ainsi que l'intégration d'assistants conversationnels basés sur de grands modèles de langage (LLM) afin d'accélérer la synthèse des dossiers d'enquête.
+
+Le tableau~\ref{tab:comparaison_existant} propose une analyse comparative synthétique de ces grandes familles de solutions selon des critères directement liés aux exigences de notre projet.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{2.9cm} >{\centering\arraybackslash}p{1.6cm} >{\centering\arraybackslash}p{1.8cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.6cm} X@{}}
+\toprule
+\textbf{Type de solution} & \textbf{Analyse ML / IA} & \textbf{Graphes \& Temporel} & \textbf{Explicabilité} & \textbf{Coût / Ouverture} & \textbf{Principales caractéristiques} \\
+\midrule
+Moteurs de règles statiques & Absente & Très faible & Très élevée & Modéré & Simples et auditables, mais incapables de s'adapter automatiquement aux nouvelles fraudes. \\
+Plateformes bancaires propriétaires (FICO, SAS, Feedzai) & Élevée (supervisé) & Partiel & Moyenne & Très élevé (fermé) & Très performantes à grande échelle, mais coûteuses, complexes à personnaliser et peu accessibles en contexte académique. \\
+Outils d'investigation sur graphes (Linkurious, Neo4j) & Limitée & Très élevée & Élevée (visuelle) & Élevé & Excellents pour explorer les réseaux de comptes, mais rarement couplés nativement à un scoring prédictif et un chatbot métier. \\
+Modèles DL / GNN académiques & Très élevée & Natif & Faible & Libre & Forte capacité de représentation sur motifs complexes, mais boîtes noires difficiles à justifier et lourdes en production. \\
+\textbf{Plateforme proposée (ScamTrace)} & \textbf{Hybride (Règles + ML)} & \textbf{Intégrés (multigraphe + fenêtres)} & \textbf{Élevée (motifs + SHAP + assistant IA)} & \textbf{Open source (Python)} & \textbf{Environnement unifié associant scoring explicable, exploration de graphes, chronologie, gouvernance multi-rôles et assistance conversationnelle.} \\
+\bottomrule
+\end{tabularx}
+\caption{Analyse comparative des solutions existantes et positionnement de la plateforme proposée.}
+\label{tab:comparaison_existant}
+\end{table}
+
+\subsubsection{Limites des solutions existantes}
+
+L'étude de ces dispositifs met en évidence quatre limites récurrentes. Premièrement, les systèmes fondés exclusivement sur des règles fixes souffrent d'une maintenance lourde et génèrent un volume important de faux positifs dès que les comportements clients varient. Deuxièmement, les solutions de scoring tabulaire isolé ignorent souvent la topologie des échanges entre comptes, laissant passer des fraudes coordonnées telles que la concentration suivie d'une redistribution rapide. Troisièmement, les outils existants restent fréquemment cloisonnés : l'analyste doit naviguer entre un tableau de bord d'alertes, un outil séparé de visualisation de graphes et des requêtes manuelles en base de données pour reconstituer un dossier complet. Quatrièmement, peu de plateformes intègrent nativement une couche d'explicabilité conversationnelle encadrée par des droits d'accès stricts permettant d'interroger rapidement les résultats sans risquer d'invention d'informations.
+
+\subsection{Présentation de la solution proposée et objectifs du projet}
+
+Pour répondre à ces insuffisances, nous proposons \textbf{ScamTrace}, une plateforme web intelligente et modulaire développée principalement en Python. Elle rassemble au sein d'une interface unique l'ingestion contrôlée des transactions bancaires, l'évaluation automatique du risque combinant caractéristiques transactionnelles, relationnelles et temporelles, la visualisation interactive des graphes de comptes et de leur chronologie, la gestion collaborative du cycle de vie des alertes avec traçabilité complète, l'envoi simulé de notifications de sécurité aux clients concernés et un assistant conversationnel d'aide à l'investigation.
+
+L'objectif général du projet est de concevoir, développer et valider une solution techniquement justifiée, fiable et ergonomique qui place l'humain au centre de la décision : le système détecte, priorise et explique, tandis que la confirmation définitive d'une fraude relève toujours d'une décision explicite des profils habilités (analyste et responsable d'agence).
+
+Cet objectif général se décline en plusieurs objectifs spécifiques complémentaires. Sur le plan des données, il s'agit d'explorer le jeu de données PaySim, d'en maîtriser la qualité et le déséquilibre, et de bâtir une chaîne de prétraitement chronologique exempte de fuite d'information. Sur le plan analytique et prédictif, le projet vise à extraire des indicateurs issus des graphes transactionnels et des séries temporelles, à comparer plusieurs approches d'Intelligence Artificielle à l'aide de métriques adaptées (précision, rappel, F1, AUC-PR) et à produire un score de risque interprétable. Sur le plan de l'assistance intelligente, il s'agit de concevoir un assistant conversationnel relié aux données réelles de la plateforme, respectueux des autorisations par rôle et protégé contre les hallucinations. Enfin, sur le plan applicatif, l'objectif consiste à développer une plateforme web sécurisée, testée automatiquement et documentée de bout en bout.
+
+\subsection{Méthodologie de gestion de projet et planification}
+
+La conduite de ce projet associe deux démarches complémentaires adaptées à sa double nature logicielle et analytique. Pour la composante science des données, nous suivons le cycle \textbf{CRISP-DM} (\textit{Cross-Industry Standard Process for Data Mining}), qui structure le travail en étapes itératives : compréhension métier, exploration des données, préparation et ingénierie de variables, modélisation, évaluation et déploiement. Pour le développement de la plateforme web et l'intégration des modules, nous adoptons une approche agile itérative inspirée de \textbf{Scrum}, organisée en itérations courtes permettant de valider régulièrement chaque incrément auprès de notre encadrante. Le code source est géré sous Git afin d'assurer la traçabilité des évolutions et la collaboration entre les deux membres du binôme.
+
+Le tableau~\ref{tab:planification} présente le découpage prévisionnel du projet en cinq phases réparties sur seize semaines.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{1.7cm} p{3.6cm} X p{2.4cm}@{}}
+\toprule
+\textbf{Phase} & \textbf{Intitulé} & \textbf{Livrables et activités principales} & \textbf{Période} \\
+\midrule
+Phase 1 & Cadrage et étude de l'existant & Analyse du cahier des charges, étude bibliographique, comparaison des solutions, choix méthodologiques. & Semaines 1 à 3 \\
+Phase 2 & Analyse des besoins et modélisation & Spécification des rôles et exigences, conception des diagrammes UML (cas d'utilisation, classes, séquences), MCD et MLD. & Semaines 4 à 6 \\
+Phase 3 & Exploration et modules intelligents & Exploration de PaySim, prétraitement chronologique, extraction des variables temporelles et de graphe, modélisation IA, scoring et assistant. & Semaines 7 à 11 \\
+Phase 4 & Développement et intégration & Implémentation du backend FastAPI/SQLite, du frontend interactif ScamTrace, intégration des modules IA et sécurité RBAC. & Semaines 11 à 14 \\
+Phase 5 & Tests, validation et rédaction & Tests fonctionnels et de sécurité automatisés, évaluation globale, rédaction finale du rapport et préparation de la soutenance. & Semaines 15 à 16 \\
+\bottomrule
+\end{tabularx}
+\caption{Planification générale et découpage des phases du projet.}
+\label{tab:planification}
+\end{table}
+
+\subsection*{Conclusion}
+
+Ce premier chapitre a permis de situer les enjeux de la lutte contre la fraude à l'ère de la banque numérique, de caractériser les principales typologies d'attaques financières et de mettre en lumière les limites des approches cloisonnées ou purement statiques. Il a débouché sur la définition précise de la plateforme ScamTrace, de ses objectifs vérifiables et de sa méthodologie de conduite hybride combinant CRISP-DM et développement itératif. Le deuxième chapitre traduit à présent ce cadrage en spécifications détaillées et en modèles formels UML et relationnels.
+
+\newpage
+
+% ==========================================================
+% CHAPITRE 2 : ANALYSE DES BESOINS ET MODÉLISATION DU SYSTÈME
+% ==========================================================
+
+\section{Analyse des besoins et modélisation du système}
+\label{chap:modelisation}
+
+\subsection*{Introduction}
+
+Avant d'entamer le développement des modules intelligents et de l'application web, il est indispensable de formaliser avec précision le comportement attendu du système et la structure des données qu'il manipule. Ce deuxième chapitre présente d'abord l'analyse des besoins fonctionnels et non fonctionnels identifiés à partir du cahier des charges et des échanges avec l'encadrement. Il expose ensuite la modélisation complète du système selon la norme UML~2.5 à travers le diagramme de cas d'utilisation, le diagramme de classes et les trois diagrammes de séquence des scénarios majeurs. Enfin, il détaille la conception de la base de données par le passage du Modèle Conceptuel de Données (MCD) au Modèle Logique de Données (MLD).
+
+\subsection{Analyse des besoins}
+
+\subsubsection{Identification des acteurs}
+
+Quatre profils d'acteurs interagissent avec l'écosystème ScamTrace selon un principe strict de séparation des responsabilités. L'\textbf{Administrateur} assure la gestion technique et organisationnelle de la plateforme au sein de son agence : il crée et administre les comptes utilisateurs, attribue ou modifie les rôles, règle le seuil d'alerte, supervise l'importation des fichiers CSV de transactions et consulte le journal d'audit. L'\textbf{Analyste} constitue l'acteur opérationnel de l'investigation : il consulte et filtre les transactions, lance la détection de fraude, explore les graphes relationnels et les chronologies d'opérations, examine les alertes générées, consigne ses observations, rejette les faux positifs évidents ou escalade les dossiers critiques, et interroge l'assistant conversationnel IA.
+
+Le \textbf{Responsable d'agence}, intégré sur recommandation de l'encadrement pour refléter la gouvernance bancaire réelle, supervise les alertes critiques de son agence, prend la décision explicite de confirmation de fraude ou de clôture définitive des dossiers, consulte les rapports synthétiques d'agence et utilise également l'assistant conversationnel pour obtenir des synthèses. Enfin, le \textbf{Client bancaire} est le titulaire d'un ou plusieurs comptes concernés par les opérations surveillées : destinataire des notifications de sécurité prudentes (courriel ou SMS simulé) lorsqu'une opération atteint le seuil de risque configuré, il est également modélisé comme utilisateur authentifiable dans le modèle objet global afin de pouvoir consulter ses informations et interroger l'assistant conversationnel dans le strict périmètre de ses propres comptes.
+
+\subsubsection{Besoins fonctionnels et non fonctionnels}
+
+Sur le plan fonctionnel, la plateforme doit couvrir six grands domaines : la gestion sécurisée des utilisateurs et des accès cloisonnés par agence ; l'importation atomique et validée de fichiers CSV (format standard ou PaySim) accompagnée d'une consultation filtrée et paginée des transactions ; la détection automatisée produisant un score de risque et des motifs explicites ; l'exploration interactive des graphes transactionnels et de la chronologie des opérations par compte ; la gestion complète du cycle de vie des alertes (\texttt{NOUVELLE}, \texttt{EN\_COURS}, \texttt{CONFIRMEE}, \texttt{REJETEE}, \texttt{CLOTUREE}) avec historisation systématique et déclenchement de notifications ; et enfin la mise à disposition d'un tableau de bord, de rapports d'agence et d'un assistant conversationnel en langage naturel.
+
+Sur le plan non fonctionnel, le système doit satisfaire des exigences rigoureuses de sécurité (authentification robuste par hachage salé des mots de passe, jetons de session révocables, contrôle d'accès par rôle côté serveur et étanchéité entre agences), d'intégrité et de confidentialité (utilisation exclusive de données autorisées ou fictives, absence de fuite d'information temporelle lors des calculs de risque, gestion de la concurrence sur les décisions), de performance (indexation des requêtes temporelles et limitation du nombre d'arêtes retournées pour préserver la fluidité de la visualisation), ainsi que d'ergonomie, d'explicabilité et de maintenabilité grâce à une séparation claire des modules.
+
+\subsection{Modélisation fonctionnelle : diagramme de cas d'utilisation}
+
+Le diagramme de cas d'utilisation (figure~\ref{fig:usecase}) synthétise l'ensemble des fonctionnalités offertes par la plateforme et leur répartition par acteur. Afin d'éliminer toute duplication sur les cas transverses que sont l'authentification et la consultation du tableau de bord, les profils internes héritent d'un acteur générique \textbf{Utilisateur} par une relation de généralisation UML. Le diagramme met également en évidence les relations d'inclusion obligatoires (\texttt{«include»}), telles que la vérification de qualité et le prétraitement lors de l'importation CSV, le calcul du score de risque lors de la détection et l'enregistrement de l'historique lors du traitement ou de la validation d'une alerte. Les relations d'extension conditionnelles (\texttt{«extend»}) traduisent quant à elles la génération d'une alerte lorsque le score atteint le seuil configuré, puis le déclenchement de la notification au client bancaire.
+
+\safefig{diagramme_use_case_corrige.png}{0.94\textwidth}{Diagramme de cas d'utilisation global de la plateforme ScamTrace.}{fig:usecase}
+
+\subsection{Modélisation statique : diagramme de classes}
+
+Le diagramme de classes présenté à la figure~\ref{fig:classes} formalise la structure statique orientée objet du système, les responsabilités encapsulées de chaque entité ainsi que les cardinalités exactes de leurs associations. La classe mère abstraite \texttt{Utilisateur} rassemble les attributs protégés d'identification et d'authentification (\texttt{idUtilisateur}, \texttt{nom}, \texttt{prenom}, \texttt{email}, \texttt{motDePasse}, \texttt{actif}) et se spécialise par héritage en quatre classes concrètes : \texttt{Administrateur}, \texttt{ClientBancaire}, \texttt{Analyste} et \texttt{ResponsableAgence}. Cette hiérarchie permet à tous les profils authentifiés, y compris le \texttt{ClientBancaire}, d'initier des échanges enregistrés dans \texttt{ConversationIA} et traités par \texttt{AssistantIA}, tout en appliquant un filtrage strict des données selon le rôle.
+
+Au cœur du domaine bancaire, un \texttt{ClientBancaire} détient un ou plusieurs objets \texttt{CompteBancaire} par une relation de composition (\texttt{1} vers \texttt{1..*}). Afin de représenter fidèlement le multigraphe transactionnel orienté $G = (V, E)$, deux associations distinctes relient \texttt{CompteBancaire} à \texttt{Transaction} : le rôle \texttt{compteEmetteur} (\textit{émet}) et le rôle \texttt{compteBeneficiaire} (\textit{reçoit}). Les classes \texttt{AnalyseTemporelle} et \texttt{AnalyseGraphe} portent sur des ensembles de transactions (\texttt{0..*} vers \texttt{1..*}), tandis que \texttt{ModeleIA} produit pour chaque transaction évaluée un objet \texttt{ResultatDetection} contenant le score, la prédiction et le niveau de risque. Un ou plusieurs résultats suspects déclenchent au plus une \texttt{Alerte} typée par les énumérations \texttt{NiveauRisque} et \texttt{StatutAlerte}. Chaque alerte est traitée par un \texttt{Analyste}, supervisée et validée par un \texttt{ResponsableAgence}, et composée de son journal de transitions (\texttt{HistoriqueAlerte}) ainsi que des objets \texttt{Notification} adressés au \texttt{ClientBancaire}.
+
+\safefig{diagramme_classes_corrige.png}{\textwidth}{Diagramme de classes UML de la plateforme de détection des fraudes bancaires.}{fig:classes}
+
+\subsection{Modélisation dynamique : diagrammes de séquence}
+
+Trois diagrammes de séquence ont été élaborés pour spécifier précisément les échanges chronologiques entre les interfaces (\texttt{«boundary»}), les contrôleurs applicatifs (\texttt{«control»}) et la couche de persistance (\texttt{«entity»}) sur les scénarios majeurs de la plateforme.
+
+\subsubsection{Scénario 1 : Détection d'une transaction suspecte et notification client}
+
+La figure~\ref{fig:seq_detection} illustre le parcours complet d'analyse d'une transaction. À la demande de l'analyste, \texttt{ServiceDetection} interroge successivement \texttt{ModeleIA} pour obtenir la prédiction initiale, puis \texttt{AnalyseurGrapheTemporel} pour extraire les indicateurs structurels et chronologiques du compte. Après consolidation et enregistrement du score de risque, un fragment combiné alternatif (\texttt{alt}) distingue les opérations risquées des opérations normales. Lorsque le niveau de risque est \texttt{MODERE} ou \texttt{ELEVE}, \texttt{ServiceAlerte} génère une alerte au statut initial \texttt{NOUVELLE} ; si le niveau critique \texttt{ELEVE} est atteint, un fragment optionnel (\texttt{opt}) sollicite \texttt{ServiceNotification} afin d'adresser un message prudent par courriel ou SMS au \texttt{ClientBancaire} et d'en conserver le statut d'envoi.
+
+\safefig{diagramme_sequence_1_detection_fraude.png}{\textwidth}{Diagramme de séquence 1 : détection d'une transaction suspecte, génération d'alerte et notification client.}{fig:seq_detection}
+
+\subsubsection{Scénario 2 : Interrogation de l'assistant conversationnel IA}
+
+La figure~\ref{fig:seq_assistant} décrit la dynamique d'une question formulée en langage naturel par un \texttt{Utilisateur} authentifié (\texttt{Analyste}, \texttt{ResponsableAgence} ou \texttt{ClientBancaire}). Chaque message transite par \texttt{ServiceAuth} pour valider le jeton de session et vérifier les droits du profil. En cas de session expirée ou non autorisée, l'accès est immédiatement refusé (\texttt{403 Forbidden}). Lorsque la vérification réussit, \texttt{AssistantIA} interroge \texttt{BaseDonnees} dans le strict périmètre autorisé du rôle. Un fragment alternatif interne assure la fiabilité des réponses : si des données pertinentes existent, \texttt{ModeleLLM} produit une réponse contextualisée accompagnée de références aux transactions ou alertes consultées ; dans le cas contraire, l'assistant formule un message signalant explicitement l'absence d'information afin d'empêcher toute hallucination. L'échange complet est enfin archivé dans l'historique des conversations.
+
+\safefig{diagramme_sequence_2_assistant_ia.png}{\textwidth}{Diagramme de séquence 2 : interrogation sécurisée de l'assistant conversationnel IA.}{fig:seq_assistant}
+
+\subsubsection{Scénario 3 : Traitement d'une alerte et validation par le responsable d'agence}
+
+La figure~\ref{fig:seq_alerte} modélise la collaboration entre l'analyste et le responsable d'agence lors du traitement d'une alerte. L'analyste sélectionne d'abord le dossier afin d'en charger les détails, l'historique, le sous-graphe associé et l'évolution temporelle des flux, puis passe le statut de \texttt{NOUVELLE} à \texttt{EN\_COURS} en ajoutant une observation enregistrée en base. Un fragment alternatif sépare ensuite les deux issues métier : si l'alerte est jugée critique, l'analyste l'escalade vers le \texttt{ResponsableAgence}, qui examine le dossier et enregistre la décision finale explicite (\texttt{CONFIRMEE} puis \texttt{CLOTUREE}) ; s'il s'agit d'un faux positif avéré, l'analyste la classe au statut \texttt{REJETEE}. Chaque étape alimente la table d'historique afin de garantir un audit complet.
+
+\safefig{diagramme_sequence_3_traitement_alerte.png}{\textwidth}{Diagramme de séquence 3 : investigation d'une alerte par l'analyste et validation finale par le responsable d'agence.}{fig:seq_alerte}
+
+\subsubsection{Diagramme d'activité : processus de détection et de gestion des alertes}
+
+En complément des trois diagrammes de séquence, la figure~\ref{fig:activite} présente le diagramme d'activité UML organisé en quatre couloirs de responsabilité (\texttt{Administrateur}, \texttt{Système Intelligent}, \texttt{Analyste} et \texttt{Responsable d'agence}). Il synthétise le flux complet de bout en bout, depuis l'importation CSV et son contrôle de validité (rejet atomique \texttt{HTTP 422} en cas d'erreur) jusqu'à l'extraction causale des caractéristiques, l'exécution du modèle XGBoost avec TreeSHAP et la détection de motifs de graphe, le calcul du score consolidé, la génération conditionnelle d'une alerte accompagnée de la notification client, l'investigation de l'analyste et la clôture définitive par le responsable d'agence.
+
+\safefig{diagramme_activite_corrige.png}{0.94\textwidth}{Diagramme d'activité UML du processus complet de détection des fraudes et de gestion des alertes.}{fig:activite}
+
+\subsection{Modélisation des données : MCD et MLD}
+
+La persistance de la plateforme s'appuie sur un modèle relationnel directement dérivé du diagramme de classes et conçu pour garantir l'intégrité référentielle, le cloisonnement par agence et la rapidité des requêtes chronologiques.
+
+\subsubsection{Modèle Conceptuel de Données (MCD)}
+
+Au niveau conceptuel (méthode Merise), le système s'organise autour de onze entités métier principales et de leurs associations porteuses de cardinalités. L'entité \texttt{UTILISATEUR} (\texttt{id}, \texttt{email}, \texttt{nom}, \texttt{role}, \texttt{agence}, \texttt{actif}) ouvre de \texttt{0,n} \texttt{SESSION} et génère \texttt{0,n} entrées dans le \texttt{JOURNAL\_AUDIT}. Chaque agence possède exactement \texttt{1,1} configuration dans \texttt{PARAMETRE\_AGENCE} fixant son seuil de détection. Un utilisateur administrateur réalise \texttt{0,n} \texttt{IMPORT\_CSV}, chaque lot regroupant \texttt{1,n} \texttt{TRANSACTION}.
+
+L'entité \texttt{CLIENT} détient \texttt{1,n} \texttt{COMPTE} (un compte appartenant à \texttt{1,1} client). Entre \texttt{COMPTE} et \texttt{TRANSACTION}, deux associations conceptuelles \textit{Émettre} (\texttt{0,n} côté compte, \texttt{1,1} côté transaction) et \textit{Recevoir} (\texttt{0,n} côté compte, \texttt{1,1} côté transaction) modélisent les flux financiers orientés. Chaque \texttt{TRANSACTION} est évaluée par \texttt{0,n} \texttt{MODELE} pour produire \texttt{0,n} \texttt{RESULTAT\_DETECTION} (un résultat correspondant à \texttt{1,1} couple transaction-modèle). Un résultat dépassant le seuil engendre \texttt{0,1} \texttt{ALERTE}, laquelle possède \texttt{1,n} lignes dans \texttt{HISTORIQUE\_ALERTE} et déclenche \texttt{0,1} \texttt{NOTIFICATION} destinée à \texttt{1,1} \texttt{CLIENT}. Enfin, un utilisateur initie \texttt{0,n} \texttt{ECHANGE\_ASSISTANT} conservés avec leur référence métier.
+
+\subsubsection{Modèle Logique de Données (MLD)}
+
+L'application des règles classiques de passage du MCD au MLD (transformation des entités en relations, migration des clés étrangères pour les associations de type \texttt{1,n}, ajout de contraintes d'unicité par agence et de clés composées) aboutit au schéma relationnel normalisé de quatorze tables implémenté dans \texttt{backend/schema.sql} et résumé au tableau~\ref{tab:mld}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}p{2.7cm} X@{}}
+\toprule
+\textbf{Relation (Table)} & \textbf{Attributs (\underline{Clé primaire}, \texttt{\#}Clé étrangère et contraintes clés)} \\
+\midrule
+\texttt{users} & \underline{\texttt{id}}, \texttt{email} (UNIQUE), \texttt{name}, \texttt{password\_hash}, \texttt{role} (\texttt{admin|analyst|manager}), \texttt{agency}, \texttt{active} \\
+\texttt{sessions} & \underline{\texttt{digest}}, \texttt{\#user\_id}, \texttt{expires} \\
+\texttt{settings} & \underline{\texttt{agency}}, \texttt{threshold} (CHECK 1..100) \\
+\texttt{imports} & \underline{\texttt{id}}, \texttt{\#author}, \texttt{agency}, \texttt{created}, \texttt{count} \\
+\texttt{clients} & \underline{\texttt{id}}, \texttt{agency}, \texttt{reference} (UNIQUE(\texttt{agency, reference})) \\
+\texttt{accounts} & \underline{\texttt{id}}, \texttt{agency}, \texttt{number}, \texttt{\#client\_id} (UNIQUE(\texttt{agency, number})) \\
+\texttt{transactions} & \underline{\texttt{id}}, \texttt{ref}, \texttt{agency}, \texttt{\#source}, \texttt{\#target}, \texttt{cents} ($>0$), \texttt{occurred}, \texttt{kind}, \texttt{\#batch} (UNIQUE(\texttt{agency, ref})) \\
+\texttt{models} & \underline{\texttt{id}}, \texttt{family} \\
+\texttt{results} & \underline{\texttt{id}}, \texttt{\#tx}, \texttt{\#model}, \texttt{score}, \texttt{level}, \texttt{reasons}, \texttt{created} (UNIQUE(\texttt{tx, model})) \\
+\texttt{alerts} & \underline{\texttt{id}}, \texttt{\#result} (UNIQUE), \texttt{status}, \texttt{\#analyst}, \texttt{\#manager}, \texttt{created} \\
+\texttt{history} & \underline{\texttt{id}}, \texttt{\#alert}, \texttt{\#author}, \texttt{previous}, \texttt{status}, \texttt{observation}, \texttt{created} \\
+\texttt{notifications} & \underline{\texttt{id}}, \texttt{\#alert} (UNIQUE), \texttt{\#client}, \texttt{channel}, \texttt{status}, \texttt{message}, \texttt{created} \\
+\texttt{exchanges} & \underline{\texttt{id}}, \texttt{\#author}, \texttt{question}, \texttt{answer}, \texttt{reference}, \texttt{created} \\
+\texttt{audit} & \underline{\texttt{id}}, \texttt{\#author}, \texttt{action}, \texttt{created} \\
+\bottomrule
+\end{tabularx}
+\caption{Modèle Logique de Données (MLD) relationnel de la base ScamTrace.}
+\label{tab:mld}
+\end{table}
+
+Deux choix d'optimisation complètent ce MLD dès la conception : les montants sont stockés sous forme d'entiers en centimes (\texttt{cents}) afin d'éliminer toute imprécision liée à l'arithmétique flottante, et deux index composites \texttt{tx\_sender\_time(source, occurred)} et \texttt{tx\_receiver\_time(target, occurred)} sont créés sur la table \texttt{transactions} pour accélérer le calcul des fenêtres temporelles glissantes et l'extraction des graphes par compte.
+
+\subsection*{Conclusion}
+
+Ce deuxième chapitre a formalisé l'ensemble des vues de conception nécessaires à la réalisation de ScamTrace. L'analyse des besoins a précisé les responsabilités des quatre acteurs, tandis que les cinq diagrammes UML (cas d'utilisation, classes et trois séquences) et le passage rigoureux du MCD au MLD garantissent une correspondance directe entre les exigences métier et l'architecture logicielle. Le chapitre suivant s'attache maintenant à la conception scientifique et technique des modules intelligents qui constituent le cœur analytique de la plateforme.
+
+\newpage
+
+% ==========================================================
+% CHAPITRE 3 : CONCEPTION ET DÉVELOPPEMENT DES MODULES INTELLIGENTS
+% ==========================================================
+
+\section{Conception et développement des modules intelligents}
+\label{chap:modules_ia}
+
+\subsection*{Introduction}
+
+Ce troisième chapitre présente le cœur scientifique du projet : l'exploitation des données transactionnelles et la conception des composants d'Intelligence Artificielle chargés de détecter les fraudes et d'accompagner les investigations. Il débute par la présentation et l'analyse exploratoire du jeu de données PaySim, puis décrit la chaîne de prétraitement, les stratégies de gestion du déséquilibre des classes et l'extraction des caractéristiques. Il détaille ensuite l'analyse des graphes transactionnels et de la dimension temporelle, la fusion de l'ensemble des variables, la démarche de modélisation et d'optimisation des algorithmes, le mécanisme de scoring et d'explicabilité, l'architecture de l'assistant conversationnel basé sur LLM, et enfin le protocole d'évaluation comparative des performances.
+
+\subsection{Présentation et analyse exploratoire du jeu de données PaySim}
+
+En raison de la stricte confidentialité des transactions bancaires réelles, le projet s'appuie sur le jeu de données public de référence \textbf{PaySim} (\textit{Synthetic Financial Datasets for Fraud Detection}) \cite{lopezrojas2016}, issu d'un simulateur multi-agents calibré sur des journaux réels d'un service de paiement mobile. Ce jeu de données a été exploré dans le notebook \texttt{notebooks/01\_exploration.ipynb} afin d'en caractériser la structure, la qualité et les signaux discriminants avant toute modélisation.
+
+Le fichier \texttt{data/paysim.csv} comporte exactement \textbf{6\,362\,620 transactions} décrites par \textbf{11 variables}, sans aucune valeur manquante : le pas temporel \texttt{step} (1 unité correspondant à 1 heure, sur une durée totale de 743 heures soit environ 30 jours), le type d'opération \texttt{type}, le montant \texttt{amount}, les identifiants du compte émetteur (\texttt{nameOrig}) et du compte bénéficiaire (\texttt{nameDest}), les soldes avant et après opération côté émetteur (\texttt{oldbalanceOrg}, \texttt{newbalanceOrig}) et côté destinataire (\texttt{oldbalanceDest}, \texttt{newbalanceDest}), l'étiquette réelle de fraude \texttt{isFraud} ainsi qu'un indicateur de règle naïve \texttt{isFlaggedFraud}.
+
+L'analyse exploratoire a mis en évidence cinq constats majeurs qui orientent directement la modélisation. En premier lieu, le déséquilibre des classes est extrêmement prononcé : le jeu compte \textbf{6\,354\,407 transactions légitimes (99,87\,\%)} contre seulement \textbf{8\,213 transactions frauduleuses (0,13\,\%)}. En deuxième lieu, comme le montre le tableau~\ref{tab:paysim_types}, la totalité des fraudes se concentre exclusivement dans deux types d'opérations, \texttt{TRANSFER} (4\,097 cas, soit un taux de fraude de 0,77\,\%) et \texttt{CASH\_OUT} (4\,116 cas, soit 0,18\,\%), tandis que les catégories \texttt{CASH\_IN}, \texttt{DEBIT} et \texttt{PAYMENT} ne contiennent aucune fraude.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Type d'opération} & \textbf{Normales} & \textbf{Fraudes} & \textbf{Total} & \textbf{Taux de fraude (\%)} \\
+\midrule
+\texttt{CASH\_IN}  & 1\,399\,284 & 0 & 1\,399\,284 & 0,00\,\% \\
+\texttt{CASH\_OUT} & 2\,233\,384 & 4\,116 & 2\,237\,500 & 0,18\,\% \\
+\texttt{DEBIT}     & 41\,432 & 0 & 41\,432 & 0,00\,\% \\
+\texttt{PAYMENT}   & 2\,151\,495 & 0 & 2\,151\,495 & 0,00\,\% \\
+\texttt{TRANSFER}  & 528\,812 & 4\,097 & 532\,909 & 0,77\,\% \\
+\midrule
+\textbf{Total}     & \textbf{6\,354\,407} & \textbf{8\,213} & \textbf{6\,362\,620} & \textbf{0,13\,\%} \\
+\bottomrule
+\end{tabular}
+\caption{Répartition des transactions normales et frauduleuses par type d'opération dans PaySim.}
+\label{tab:paysim_types}
+\end{table}
+
+En troisième lieu, la distribution des montants diffère nettement selon la classe : les opérations légitimes présentent une moyenne de 178\,197,04 (médiane à 74\,684,72), alors que les fraudes atteignent une moyenne de \textbf{1\,467\,967,30} (médiane à 441\,423,44, avec un plafond à 10\,000\,000), soit des montants en moyenne plus de huit fois supérieurs. En quatrième lieu, l'examen de la cohérence comptable des soldes révèle un signal très fort : lorsque le compte émetteur est vidé intégralement (\texttt{oldbalanceOrg > 0} et \texttt{newbalanceOrig == 0}), le taux de fraude grimpe à \textbf{0,527\,\%}, contre seulement \textbf{0,004\,\%} dans le cas contraire (un risque relatif plus de 125 fois plus élevé). De plus, l'écart comptable côté émetteur ($\text{errorOrig} = \text{newbalanceOrig} + \text{amount} - \text{oldbalanceOrg}$) affiche une médiane exactement nulle pour les fraudes (vidage exact du compte), tandis que l'écart côté destinataire ($\text{errorDest} = \text{oldbalanceDest} + \text{amount} - \text{newbalanceDest}$) atteint en moyenne 732\,509,30 contre 54\,692,23 pour les transactions normales.
+
+Enfin, l'étude de la cardinalité des comptes révèle 6\,353\,307 émetteurs uniques et 2\,722\,362 destinataires uniques, avec 8\,213 émetteurs frauduleux distincts et 8\,169 destinataires frauduleux. Cette faible répétition par compte dans PaySim explique pourquoi, pour la démonstration interactive des graphes sur un périmètre lisible de 10 à 12 comptes, un sous-ensemble ciblé combinant des comptes très actifs (les 12 comptes les plus actifs regroupent 1\,216 opérations) et des scénarios synthétiques structurés (concentration et redistribution rapide) a été élaboré en complément du jeu complet.
+
+\subsection{Prétraitement, gestion du déséquilibre et sélection des caractéristiques}
+
+La chaîne de prétraitement prépare les données brutes en garantissant l'intégrité temporelle et statistique des expériences. Les transactions sont d'abord triées dans l'ordre chronologique strict sur \texttt{step} (ou horodatage UTC dans la plateforme) avant tout découpage entre ensembles d'apprentissage, de validation et de test. Cette précaution évite toute fuite d'information du futur vers le passé. Les variables catégorielles telles que \texttt{type} sont encodées numériquement (encodage \textit{one-hot}), et les identifiants bruts de comptes (\texttt{nameOrig}, \texttt{nameDest}) ne sont jamais fournis tels quels aux classificateurs afin d'éviter le surapprentissage par mémorisation ; ils servent exclusivement à agréger les indicateurs historiques et relationnels. Par ailleurs, la variable \texttt{isFlaggedFraud} est écartée de l'entraînement car elle reflète une règle interne triviale du simulateur.
+
+Une attention particulière porte sur la prévention des fuites d'information liées aux soldes post-transaction : dans une prédiction réalisée au moment où l'opération est soumise, seuls les attributs disponibles avant exécution (\texttt{amount}, \texttt{type}, \texttt{oldbalanceOrg}, \texttt{oldbalanceDest} et historiques antérieurs) peuvent être utilisés en inférence réelle, alors que les écarts calculés après mouvement servent à l'analyse a posteriori ou à l'audit. La normalisation des variables continues (transformation logarithmique $\log(1 + \text{amount})$ et mise à l'échelle robuste) est ajustée uniquement sur le jeu d'apprentissage puis appliquée aux jeux de validation et de test.
+
+Pour traiter le déséquilibre sévère de 0,13\,\%, deux familles de techniques sont combinées et comparées uniquement sur l'ensemble d'apprentissage (les ensembles de validation et de test conservant la distribution réelle) : la \textbf{pondération de la fonction de perte} (\texttt{class\_weight="balanced"} ou paramètre \texttt{scale\_pos\_weight} égal au ratio négatifs/positifs dans XGBoost), qui pénalise fortement les fraudes manquées sans déformer la distribution des données, et le \textbf{rééchantillonnage contrôlé} associant un sous-échantillonnage modéré de la classe majoritaire à un sur-échantillonnage synthétique de type SMOTE \cite{chawla2002}. La sélection des caractéristiques s'appuie enfin sur l'analyse de corrélation, l'élimination des variables redondantes et l'importance mesurée par les modèles arborescents.
+
+\subsection{Analyse des graphes transactionnels et analyse temporelle}
+
+\subsubsection{Analyse des graphes transactionnels}
+
+Les interactions financières sont modélisées sous forme d'un multigraphe orienté $G = (V, E)$ où $V$ désigne l'ensemble des comptes bancaires et $E$ l'ensemble des transactions orientées d'un compte émetteur $u$ vers un compte bénéficiaire $v$. Contrairement à un graphe simple, le multigraphe conserve chaque transaction individuelle avec son identifiant, son montant, son horodatage et son score de risque, ce qui permet de distinguer plusieurs transferts successifs entre une même paire de comptes.
+
+Dans le notebook d'exploration, une première construction du graphe sous \texttt{NetworkX} sur un échantillon de 60 fraudes (120 nœuds et 60 arêtes) a permis de vérifier la structure dirigée des flux. Au sein de la plateforme, l'extraction relationnelle calcule pour chaque compte ses degrés entrant et sortant ($d^-(v)$, $d^+(v)$), le nombre de contreparties distinctes, les volumes cumulés entrants et sortants, ainsi que des indicateurs de configurations suspectes : la \textbf{concentration de transferts} (plusieurs émetteurs distincts vers un même bénéficiaire), la \textbf{redistribution rapide} (un compte qui reçoit de plusieurs sources puis émet un montant important), les \textbf{transferts circulaires} (présence d'un chemin chronologique revenant vers un compte déjà traversé), les \textbf{chaînes transactionnelles} en cascade et les \textbf{interactions répétitives} entre deux mêmes comptes.
+
+\subsubsection{Analyse temporelle des transactions et des graphes dynamiques}
+
+La dimension temporelle transforme le graphe statique en une suite de graphes dynamiques $G(t_1), G(t_2), \dots, G(t_n)$ reflétant l'état du réseau à chaque instant ou sur chaque fenêtre glissante. Pour chaque transaction survenant à l'instant $t$, les indicateurs temporels sont calculés exclusivement sur l'historique strictement antérieur $[t - \Delta t, t[$ (par exemple $\Delta t \in \{1\text{ h}, 24\text{ h}, 7\text{ j}\}$), excluant les transactions futures comme les opérations simultanées.
+
+Les caractéristiques chronologiques extraites comprennent l'heure de la journée ($\texttt{step} \bmod 24$), le délai écoulé depuis la dernière transaction du compte, le nombre d'envois effectués sur l'heure précédente, le nombre d'émetteurs distincts ayant crédité le compte avant une redistribution, l'évolution du montant par rapport à la moyenne historique du compte et l'apparition de nouveaux bénéficiaires. Ce suivi permet de repérer une accélération brutale de l'activité, des transferts successifs rapprochés ou une rupture soudaine du profil financier d'un titulaire.
+
+\subsection{Fusion des caractéristiques transactionnelles, relationnelles et temporelles}
+
+L'originalité de notre approche consiste à fusionner ces trois sources d'information au sein d'un vecteur de caractéristiques unifié $\mathbf{x}_i = [\mathbf{x}_i^{\text{tx}}, \mathbf{x}_i^{\text{temp}}, \mathbf{x}_i^{\text{graphe}}]$ associé à chaque transaction $i$. Le bloc transactionnel $\mathbf{x}_i^{\text{tx}}$ regroupe le montant transformé, le type d'opération encodé et les ratios par rapport au solde initial du compte émetteur. Le bloc temporel $\mathbf{x}_i^{\text{temp}}$ capture la vélocité du compte (fréquence sur 1 heure et 24 heures, écart de temps inter-transactions, variation relative du montant). Le bloc relationnel $\mathbf{x}_i^{\text{graphe}}$ synthétise le voisinage local au moment $t_i$ (nombre de sources entrantes distinctes sur la fenêtre, ratio flux sortant sur flux entrant récent, indicateur de nouveau destinataire et appartenance à un motif de concentration ou de redistribution).
+
+Cette fusion en amont présente un double avantage décisif : elle enrichit des modèles tabulaires rapides et explicables avec une information structurelle et chronologique fine, tout en permettant de réaliser une analyse d'ablation rigoureuse consistant à mesurer le gain apporté par chaque famille de variables par rapport aux seules données transactionnelles.
+
+\subsection{Modélisation et détection des fraudes bancaires}
+
+\subsubsection{Choix des algorithmes et architecture hybride}
+
+Conformément aux enseignements de l'état de l'art, la détection repose sur une architecture hybride évolutive matérialisée en base de données par la table \texttt{models(id, family)}. Un premier moteur opérationnel de référence, baptisé \texttt{baseline-v1}, implémente un système de règles comportementales et relationnelles explicables directement exploitable dès le déploiement de la plateforme. Parallèlement, une famille de modèles supervisés complémentaires est sélectionnée pour l'apprentissage sur le vecteur fusionné de PaySim : la \textbf{régression logistique} comme modèle linéaire de référence rapide et directement interprétable, la forêt aléatoire (\textbf{Random Forest}) pour sa robustesse aux non-linéarités et au bruit, et le boosting de gradient (\textbf{XGBoost} \cite{chen2016} ou \textbf{LightGBM}) reconnu pour ses performances de pointe sur les jeux de données tabulaires fortement déséquilibrés.
+
+\subsubsection{Entraînement et optimisation des hyperparamètres}
+
+Les données triées chronologiquement sont partitionnées en trois blocs disjoints dans le temps : 70\,\% pour l'apprentissage, 15\,\% pour la validation et le réglage des hyperparamètres, et 15\,\% pour l'évaluation finale sur des transactions strictement futures. L'optimisation des hyperparamètres (profondeur maximale des arbres, taux d'apprentissage, nombre d'estimateurs, régularisation L1/L2 et pondération de classe \texttt{scale\_pos\_weight}) s'effectue par recherche aléatoire ou validation croisée chronologique (\textit{TimeSeriesSplit}) en maximisant l'aire sous la courbe précision-rappel (AUC-PR), plus pertinente que l'exactitude en contexte déséquilibré. Le seuil de décision sur la probabilité prédite est ensuite calibré sur le jeu de validation afin d'atteindre le meilleur compromis opérationnel entre rappel des fraudes et maîtrise des fausses alertes.
+
+\subsection{Système de scoring de risque, génération d'alertes et explicabilité}
+
+Afin de fournir aux analystes un indicateur homogène et immédiatement compréhensible, chaque transaction évaluée reçoit un score de risque borné entre 0 et 100 ainsi qu'un niveau qualitatif (\texttt{FAIBLE}, \texttt{MODERE} ou \texttt{ELEVE}) défini par rapport au seuil configurable de l'agence (fixé par défaut à 75/100).
+
+Dans le moteur de référence \texttt{baseline-v1} intégré au module \texttt{backend/investigation.py}, le score résulte de la combinaison additive (plafonnée à 100) de trois signaux comportementaux et relationnels évalués sur la fenêtre stricte de l'heure précédente : un montant supérieur ou égal à 50\,000~MAD apporte 40 points, l'exécution d'au moins trois envois par le compte émetteur dans l'heure précédente ajoute 35 points, et la redistribution après réception de fonds provenant d'au moins deux comptes distincts dans l'heure précédente ajoute 45 points. Par exemple, dans le scénario de référence où un compte $H$ reçoit successivement des transferts de $A$ et de $B$ puis transfère 60\,000~MAD vers $X$ dans les deux minutes suivantes, la transaction obtient automatiquement un score de \textbf{85/100} (40 points de montant et 45 points de redistribution après concentration), déclenchant immédiatement la création d'une alerte \texttt{NOUVELLE} et d'une notification de sécurité simulée pour le titulaire de $H$.
+
+Dans la version consolidée intégrant le classificateur supervisé, le score final combine la sortie du modèle ML et les signaux structurels documentés, sans jamais être assimilé à une probabilité statistique calibrée. Sur le plan de l'explicabilité, chaque alerte s'accompagne systématiquement de la liste lisible des motifs déclenchés (stockée en JSON dans la colonne \texttt{reasons}) et, pour les modèles arborescents, de la décomposition locale par valeurs de Shapley (\textbf{SHAP}) \cite{lundberg2017} qui quantifie la contribution positive ou négative de chaque variable au score attribué.
+
+\subsection{Conception de l'assistant conversationnel basé sur LLM}
+
+L'assistant conversationnel a pour mission de faciliter l'interprétation des résultats et l'exploration des dossiers sans exiger de requêtes techniques complexes. Sa conception repose sur une architecture de génération augmentée par récupération (\textbf{RAG}, \textit{Retrieval-Augmented Generation}) strictement encadrée par la couche de sécurité applicative. Lorsqu'un utilisateur authentifié soumet une question en langage naturel, le contrôleur vérifie d'abord la session et le rôle afin de restreindre la requête aux seules données autorisées (cloisonnement par agence pour l'analyste et le responsable d'agence, et restriction aux comptes personnels pour le client). Le moteur extrait ensuite depuis la base de données les faits vérifiés correspondants (détails de transaction, score, motifs, sous-graphe ou statistiques d'alerte) avant de les transmettre au modèle de langage dans un gabarit de contexte fermé (\textit{system prompt} contraint).
+
+Ce gabarit impose quatre règles de fiabilité conformes au cahier des charges : ne s'appuyer que sur les faits réellement présents dans le contexte fourni, distinguer clairement les faits observés des interprétations, citer systématiquement les références des transactions ou alertes consultées, et indiquer explicitement l'absence de données lorsqu'un identifiant n'existe pas ou se situe hors périmètre. Dans l'implémentation actuelle de la plateforme (\texttt{POST /api/assistant/messages}), un moteur structuré déterministe assure déjà ces garanties (identification automatique des références de type \texttt{TX-...} ou \texttt{PS-...}, restitution exacte du score et des motifs, synthèses d'agence, refus d'invention sur référence inconnue et journalisation dans la table \texttt{exchanges}), tout en exposant un contrat d'interface prêt à accueillir un modèle LLM local ou distant (Ollama / API compatible OpenAI) sans modifier le frontend ni les contrôles d'accès.
+
+\subsection{Évaluation et comparaison des performances des modèles}
+
+Dans un problème où 99,87\,\% des observations sont légitimes, l'exactitude globale est non pertinente. Le protocole d'évaluation implémenté dans \texttt{src/train.py} applique un découpage chronologique strict sur la variable \texttt{step} de PaySim sans aucun chevauchement temporel : l'ensemble d'apprentissage regroupe 4\,463\,587 transactions (dont 3\,643 fraudes, $\texttt{step} \le 323$), l'ensemble de validation rassemble 980\,416 transactions (564 fraudes, $324 \le \texttt{step} \le 378$) utilisées exclusivement pour le choix des hyperparamètres et le calibrage du seuil F1, et l'ensemble de test compte 918\,617 transactions strictement futures (4\,006 fraudes, $\texttt{step} > 378$). Toutes les 28 variables extraites par \texttt{src/features.py} sont strictement causales et excluent les soldes post-transaction (\texttt{newbalanceOrig}, \texttt{newbalanceDest}).
+
+Les cinq configurations évaluées sur le jeu de test chronologique sont comparées au tableau~\ref{tab:eval_modeles} selon la précision ($\frac{VP}{VP+FP}$), le rappel ($\frac{VP}{VP+FN}$), le score F1 ($2 \cdot \frac{\text{Précision} \cdot \text{Rappel}}{\text{Précision} + \text{Rappel}}$), l'AUC-PR et le temps moyen d'inférence par transaction.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}p{2.1cm}@{}}
+\toprule
+\textbf{Modèle / Configuration} & \textbf{Précision} & \textbf{Rappel} & \textbf{Score F1} & \textbf{AUC-PR} & \textbf{Inférence / tx} \\
+\midrule
+Règles explicables (\texttt{baseline-v1}) & 0,0000 & 0,0000 & 0,0000 & 0,0067 & $< 0,01$\,ms \\
+Régression Logistique (fusion) & 0,8553 & 0,7541 & 0,8015 & 0,8222 & 0,0004\,ms \\
+XGBoost (tx seules, ablation) & 0,9857 & 0,7728 & 0,8664 & 0,9771 & 0,0005\,ms \\
+\textbf{XGBoost (fusion complète)} & \textbf{0,9901} & \textbf{0,8465} & \textbf{0,9127} & \textbf{0,9847} & \textbf{0,0007\,ms} \\
+\textbf{Random Forest (fusion complète)} & \textbf{0,9977} & \textbf{0,9905} & \textbf{0,9941} & \textbf{0,9998} & \textbf{0,0024\,ms} \\
+\bottomrule
+\end{tabularx}
+\caption{Comparaison expérimentale des performances des modèles sur les 918\,617 transactions du jeu de test chronologique PaySim (4\,006 fraudes).}
+\label{tab:eval_modeles}
+\end{table}
+
+Les résultats obtenus apportent trois enseignements majeurs qui répondent directement à la problématique du projet. Premièrement, le moteur de règles statiques \texttt{baseline-v1}, bien qu'efficace sur des scénarios explicites de comptes mules à redistribution rapide, obtient un rappel nul sur PaySim (91 faux positifs et 0 fraude captée, AUC-PR de 0,0067) car les comptes émetteurs frauduleux de ce jeu de données n'exécutent généralement qu'une seule opération sortante ; cela confirme empiriquement les limites des règles fixes face à des schémas variés. Deuxièmement, l'étude d'ablation sur XGBoost (configuration optimale retenue sur validation : \texttt{max\_depth=8}, \texttt{learning\_rate=0,06}, \texttt{min\_child\_weight=5}, \texttt{reg\_lambda=5,0}, arrêt anticipé à 102 itérations) démontre un gain net de la fusion des caractéristiques temporelles et relationnelles : par rapport aux seules variables transactionnelles, le rappel progresse de 77,28\,\% à 84,65\,\% (+7,37 points, soit 295 fraudes supplémentaires détectées), le score F1 passe de 0,8664 à 0,9127 (+4,63 points) et le nombre de faux positifs diminue de 45 à 34 (précision de 99,01\,\%, 3\,391 vrais positifs et 914\,577 vrais négatifs). Troisièmement, Random Forest entraîné sur l'ensemble des fraudes d'apprentissage complété par un sous-échantillon de 300\,000 transactions normales atteint une précision de 99,77\,\%, un rappel de 99,05\,\% (3\,968 fraudes détectées pour seulement 9 faux positifs) et une AUC-PR de 0,9998 ; XGBoost fusionné a été retenu pour le déploiement temps réel dans l'API grâce à son inférence 3,4 fois plus rapide (0,0007\,ms par transaction) et à son calcul natif exact des valeurs TreeSHAP locales.
+
+\safefig{courbe_precision_rappel.png}{0.86\textwidth}{Courbes Précision-Rappel comparant les cinq approches sur le jeu de test chronologique PaySim.}{fig:pr_curve}
+
+L'analyse des contributions TreeSHAP (figure~\ref{fig:shap_imp}) confirme que la tentative de vidage intégral du compte émetteur (\texttt{amount\_to\_oldbalance\_ratio} et \texttt{is\_full\_balance\_attempt}), le type d'opération et les soldes initiaux constituent les signaux dominants, complétés par les variables temporelles (\texttt{hour\_of\_day} et \texttt{time\_since\_last\_dest\_tx}) qui améliorent la séparation des cas ambigus. La matrice de confusion du modèle XGBoost fusionné (figure~\ref{fig:conf_mat}) illustre la très faible charge de fausses alertes produite (34 faux positifs sur près d'un million d'opérations), garantissant une exploitation réaliste par les équipes d'investigation.
+
+\safefig{importance_variables.png}{0.86\textwidth}{Top 12 des variables les plus influentes selon l'importance TreeSHAP moyenne absolue (XGBoost fusionné).}{fig:shap_imp}
+
+\safefig{matrice_confusion.png}{0.68\textwidth}{Matrice de confusion du modèle XGBoost fusionné sur les 918\,617 transactions du jeu de test chronologique.}{fig:conf_mat}
+
+\subsection*{Conclusion}
+
+Ce chapitre a détaillé la conception complète des modules intelligents de ScamTrace. L'analyse exploratoire de PaySim a quantifié la rareté extrême des fraudes (0,13\,\%), leur concentration exclusive sur les opérations \texttt{TRANSFER} et \texttt{CASH\_OUT}, ainsi que l'importance décisive des montants élevés et des ruptures de solde. La fusion de variables transactionnelles, temporelles et de graphe, associée à un scoring explicable, à une architecture d'assistant conversationnel contrôlée contre les hallucinations et à un protocole d'évaluation chronologique rigoureux, fournit une base solide pour l'intégration logicielle décrite au chapitre suivant.
+
+\newpage
+
+% ==========================================================
+% CHAPITRE 4 : RÉALISATION, INTÉGRATION ET VALIDATION DE LA PLATEFORME
+% ==========================================================
+
+\section{Réalisation, intégration et validation de la plateforme}
+\label{chap:realisation}
+
+\subsection*{Introduction}
+
+Ce dernier chapitre décrit la mise en œuvre concrète de la plateforme \textbf{ScamTrace}, depuis le choix de l'environnement technique jusqu'à la validation globale de l'application. Il présente d'abord l'environnement matériel et logiciel ainsi que la justification de la pile technologique retenue, puis détaille l'implémentation du backend, du frontend et l'intégration des modules intelligents. Enfin, il expose les principales interfaces réalisées et les résultats des campagnes de tests fonctionnels et de sécurité automatisés qui confirment la conformité de la solution.
+
+\subsection{Environnement matériel et logiciel}
+
+Le développement, l'exploration des données et les tests d'intégration ont été réalisés sur un poste de travail sous Windows 11 équipé d'un environnement Python~3.12 isolé dans un environnement virtuel (\texttt{.venv}) afin d'assurer la reproductibilité exacte des dépendances, complété par Node.js~20+ pour les outils de vérification et de test du frontend. La conception visuelle des maquettes d'interfaces a été préparée sous Figma (inspirée de la charte analytique BankDash), la modélisation UML a été conduite avec draw.io et StarUML, et le suivi du code source est assuré par Git.
+
+\subsection{Présentation et justification des technologies utilisées}
+
+Les choix technologiques ont privilégié la sobriété, la maintenabilité, la compatibilité native avec l'écosystème Python de science des données et l'absence de lourdeurs superflues lors du déploiement local. Le tableau~\ref{tab:stack_tech} récapitule les technologies retenues et motive chaque choix.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} p{3.2cm} X@{}}
+\toprule
+\textbf{Couche} & \textbf{Technologie} & \textbf{Justification du choix} \\
+\midrule
+Langage principal & Python 3.12 & Écosystème de référence pour l'IA, la préparation de données et le développement web moderne. \\
+API Backend & FastAPI 0.168 \& Uvicorn 0.57 & Performances élevées, validation automatique des schémas par Pydantic, génération native de la documentation OpenAPI (\texttt{/docs}). \\
+Base de données & SQLite 3 (\texttt{PRAGMA foreign\_keys=ON}) & Stockage relationnel transactionnel autonome, sans serveur tiers complexe, aisément portable et testable en mémoire ou fichier temporaire. \\
+Science des données & Pandas, NumPy, Scikit-learn, NetworkX, Seaborn & Chaîne complète et éprouvée pour l'exploration PaySim, l'analyse de graphes orientés et l'apprentissage automatique. \\
+Frontend web & HTML5, CSS3, JavaScript natif (ES Modules) & Application légère, réactive et sans dépendance npm lourde, servie directement par FastAPI sur un port unique. \\
+Tests automatisés & \texttt{unittest}, \texttt{httpx}, Node.js \texttt{vm} & Exécution rapide des tests d'intégration HTTP asynchrones côté backend et des tests de non-régression côté frontend. \\
+\bottomrule
+\end{tabularx}
+\caption{Présentation et justification de la pile technologique de ScamTrace.}
+\label{tab:stack_tech}
+\end{table}
+
+\subsection{Implémentation du backend}
+
+Le backend est structuré de manière modulaire dans le répertoire \texttt{backend/} autour de quatre fichiers principaux aux responsabilités nettement séparées. Le fichier \texttt{schema.sql} définit les quatorze tables relationnelles, leurs contraintes d'intégrité référentielle, leurs clés d'unicité par agence ainsi que les index chronologiques. Le module \texttt{db.py} gère le gestionnaire de contexte de connexion SQLite, l'initialisation idempotente du schéma, la journalisation dans la table \texttt{audit} et la sécurité des mots de passe par dérivation \textbf{PBKDF2-HMAC-SHA256} (600\,000 itérations avec sel cryptographique aléatoire de 16 octets et vérification en temps constant via \texttt{hmac.compare\_digest}).
+
+Le module \texttt{investigation.py} encapsule la logique métier critique : normalisation des horodatages en UTC, importation atomique de fichiers CSV (supportant aussi bien le format standard \texttt{id, source, target, amount, type, date} que les colonnes PaySim, avec rejet de tout lot contenant une ligne malformée, un montant négatif ou un identifiant contradictoire, et déduplication silencieuse des doublons exacts), ainsi que le moteur de détection \texttt{detect()} qui parcourt les transactions non analysées dans l'ordre chronologique strict et génère résultats, alertes, entrées d'historique et notifications simulées.
+
+Enfin, le module \texttt{api.py} expose l'ensemble des points de terminaison REST sécurisés par FastAPI et sert directement les ressources statiques du frontend sur le port 8000. L'authentification (\texttt{POST /api/auth/login}) délivre un jeton aléatoire de 32 octets dont seul le condensat SHA-256 est stocké dans la table \texttt{sessions} pour une durée de huit heures. Des dépendances FastAPI dédiées (\texttt{admin}, \texttt{analyst}, \texttt{manager}, \texttt{investigator}) appliquent le contrôle d'accès par rôle (RBAC) et filtrent systématiquement chaque requête SQL sur l'agence de l'utilisateur authentifié. Sur le point d'accès \texttt{PATCH /api/alerts/\{aid\}}, un verrouillage optimiste basé sur le champ \texttt{expected\_status} prévient les modifications concurrentes en renvoyant une erreur \texttt{HTTP 409}, tout en réservant les statuts \texttt{CONFIRMEE} et \texttt{CLOTUREE} au seul responsable d'agence (\texttt{HTTP 403} sinon).
+
+\subsection{Implémentation du frontend}
+
+L'interface utilisateur, développée dans le dossier \texttt{frontend/} en HTML5, CSS3 et JavaScript natif modulaire, adopte une architecture monopage (\textit{Single Page Application}) légère et sans dépendance externe. Le fichier \texttt{workspace.js} pilote l'espace connecté : il gère le cycle de vie de la session via \texttt{sessionStorage}, adapte dynamiquement la barre de navigation latérale aux permissions renvoyées par \texttt{GET /api/auth/me}, formate les montants en dirhams marocains (\texttt{fr-MA}, MAD) et protège systématiquement les rendus HTML contre les injections XSS grâce à une fonction d'échappement dédiée.
+
+Un serveur proxy léger en Node.js (\texttt{server.mjs}, port 5173) est également disponible pour le développement local, relayant automatiquement les appels \texttt{/api/*} vers FastAPI. En complément de l'espace connecté à SQLite, un mode démonstration autonome (\texttt{demo.html} et \texttt{app.js}) embarque 84 transactions fictives réparties sur sept jours afin de permettre l'exploration immédiate des écrans analytiques (graphiques, graphe interactif et chronologie) même hors ligne.
+
+\subsection{Intégration des modules d'Intelligence Artificielle}
+
+L'intégration entre la couche analytique (\texttt{src/}) et la plateforme applicative (\texttt{backend/}) repose sur un découplage propre garanti par la base de données et les contrats REST. Le modèle XGBoost entraîné sur PaySim est sérialisé une seule fois dans \texttt{models/fraud\_xgboost\_v1.joblib} et chargé en mémoire par \texttt{src/ml\_engine.py} sans aucun réentraînement lors de l'exécution applicative. Lors de chaque appel à \texttt{POST /api/detections}, le moteur évalue simultanément la référence métier (\texttt{baseline-v1}) et le modèle supervisé (\texttt{xgboost-hybrid-v1}), enregistrant dans la table \texttt{results} les scores, niveaux de risque ainsi que les motifs locaux TreeSHAP. La route \texttt{GET /api/models} expose en outre les modèles actifs et les résultats du benchmark stockés dans \texttt{results/model\_comparison.json}.
+
+De la même manière, l'exploration relationnelle et temporelle est exposée à travers les routes \texttt{GET /api/accounts/\{account\}/graph} et \texttt{GET /api/accounts/\{account\}/timeline}. Le module \texttt{src/graph\_analysis.py} détecte automatiquement les cinq structures suspectes du cahier des charges (concentration, redistribution, transferts circulaires chronologiques, chaînes transactionnelles et interactions répétitives) et les renvoie directement à l'interface, qui les représente sous forme d'un graphe orienté SVG interactif dans le nouvel écran dédié \textbf{Graphe \& Temporel} ainsi que dans la modale d'investigation des alertes. Enfin, le module \texttt{src/assistant\_llm.py} couvre les six cas d'interrogation conversationnelle (transaction, activité d'un compte, analyse temporelle, relations de graphe, synthèse d'alertes et explication des indicateurs) avec un connecteur optionnel vers un serveur LLM local ou distant (via \texttt{SCAMTRACE\_LLM\_URL}) encadré par le même contexte RAG sécurisé.
+
+\subsection{Présentation des interfaces réalisées}
+
+L'espace connecté de ScamTrace s'organise autour d'interfaces claires adaptées à chaque profil utilisateur. L'écran de \textbf{connexion} authentifie l'utilisateur auprès de l'API et redirige vers son espace d'agence. La \textbf{vue d'ensemble} présente les quatre indicateurs clés (nombre total de transactions, opérations analysées, alertes actives et montant total signalé) ainsi que le tableau des alertes prioritaires et, pour l'analyste, le bouton de déclenchement de la détection.
+
+L'administrateur dispose des écrans \textbf{Importation CSV} (avec téléversement contrôlé jusqu'à 5 Mo ou import rapide d'un lot d'exemple de trois transactions illustrant la concentration et la redistribution) et \textbf{Utilisateurs} (création de comptes, gestion des rôles, désactivation et réglage du seuil de risque de l'agence). L'analyste et le responsable d'agence accèdent au \textbf{Centre d'alertes}, à la vue paginée des \textbf{Transactions} avec recherche multicritères, à l'historique des \textbf{Notifications} simulées et à l'écran \textbf{Assistant IA}. Lorsqu'un enquêteur ouvre une alerte, une fenêtre modale dédiée (\texttt{<dialog>}) regroupe le score, les motifs de signalement, les transferts du graphe lié au compte, le journal complet des décisions antérieures ainsi que le formulaire de saisie d'observation et de changement de statut. Enfin, le responsable d'agence bénéficie d'un écran dédié \textbf{Rapport d'agence} présentant la synthèse globale et la répartition des alertes par statut.
+
+\safefig{interface_dashboard.png}{0.92\textwidth}{Aperçu de la vue d'ensemble et du centre d'alertes de la plateforme ScamTrace (\todo{ajouter la capture d'écran}).}{fig:ui_dashboard}
+
+\safefig{interface_investigation.png}{0.92\textwidth}{Aperçu du dossier d'investigation d'alerte, du graphe transactionnel et de l'assistant IA (\todo{ajouter la capture d'écran}).}{fig:ui_investigation}
+
+\subsection{Tests fonctionnels, tests de sécurité et validation globale}
+
+La qualité de la plateforme a été vérifiée par deux suites de tests automatisés couvrant à la fois le backend et le frontend. Côté backend, la suite \texttt{backend/test\_api.py} (exécutée via \texttt{python -m unittest backend.test\_api} avec \texttt{httpx.ASGITransport} sur une base SQLite temporaire isolée) valide de bout en bout un scénario complet sur quatre transactions (\texttt{TX-1} à \texttt{TX-4}) et quatre utilisateurs répartis sur deux agences distinctes (\texttt{A} et \texttt{B}). Côté frontend, le script \texttt{frontend/tests/smoke.mjs} exécute un contrôle de non-régression sur l'ensemble des écrans, le filtrage par période, l'assistant, le contrôle d'accès d'interface et l'import CSV. Le tableau~\ref{tab:tests_validation} synthétise les principaux cas de tests exécutés et validés.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm} p{3.6cm} X p{1.6cm}@{}}
+\toprule
+\textbf{Catégorie} & \textbf{Scénario testé} & \textbf{Comportement vérifié} & \textbf{Statut} \\
+\midrule
+Sécurité & Accès anonyme au tableau de bord & Refus immédiat sans jeton Bearer valide (\texttt{HTTP 401}). & Validé \\
+Sécurité & Contrôle des rôles (RBAC) & Import CSV refusé à l'analyste (\texttt{403}) ; confirmation d'alerte refusée à l'analyste (\texttt{403}) et autorisée au responsable (\texttt{200}). & Validé \\
+Sécurité & Cloisonnement inter-agences & Un responsable d'une agence B reçoit \texttt{404} sur une alerte de l'agence A, 0 transaction dans son rapport et aucune référence via l'assistant. & Validé \\
+Sécurité & Révocation de session & Après \texttt{POST /api/auth/logout}, tout appel ultérieur à \texttt{/api/auth/me} est rejeté (\texttt{HTTP 401}). & Validé \\
+Fonctionnel & Import CSV atomique et doublons & Rejet \texttt{422} sur ligne corrompue sans insertion partielle (0 ligne en base) ; 4 insertions valides puis 4 doublons ignorés lors du réimport. & Validé \\
+Fonctionnel & Détection et graphe & \texttt{TX-3} obtient 85/100 (1 alerte créée), \texttt{TX-4} obtient 40/100, réexécution idempotente (0 nouvelle analyse), graphe du compte \texttt{H} contenant 3 arêtes. & Validé \\
+Fonctionnel & Cycle de vie et concurrence & Transitions \texttt{NOUVELLE} $\to$ \texttt{EN\_COURS} $\to$ \texttt{CONFIRMEE} $\to$ \texttt{CLOTUREE} tracées dans l'historique ; rejet \texttt{409} sur statut attendu obsolète. & Validé \\
+Fonctionnel & Notifications et assistant & Génération d'une notification simulée liée à l'alerte ; réponse de l'assistant référençant \texttt{TX-3} et refus d'invention sur identifiant inexistant (\texttt{TX-999999}). & Validé \\
+\bottomrule
+\end{tabularx}
+\caption{Synthèse des tests fonctionnels et de sécurité automatisés sur la plateforme ScamTrace.}
+\label{tab:tests_validation}
+\end{table}
+
+La validation globale confirme ainsi le fonctionnement cohérent de la chaîne complète exigée par le cahier des charges : importation contrôlée, détection explicable respectant l'ordre chronologique, visualisation relationnelle, traitement collaboratif entre analyste et responsable d'agence, traçabilité intégrale des décisions, notification simulée et assistance conversationnelle sécurisée.
+
+\subsection*{Conclusion}
+
+Ce quatrième chapitre a retracé la concrétisation logicielle de la plateforme ScamTrace. L'architecture retenue autour de FastAPI, SQLite et JavaScript natif aboutit à une application légère, sécurisée, modulaire et immédiatement démonstrative. Les tests automatisés fonctionnels et de sécurité ont démontré la robustesse du contrôle d'accès, de l'étanchéité entre agences, de l'atomicité des imports et de la traçabilité du cycle de vie des alertes, tout en laissant des points d'extension propres pour l'intégration finale des modèles de Machine Learning optimisés et d'un LLM externe.
+
+\newpage
+
+% ==========================================================
+% CONCLUSION GÉNÉRALE ET PERSPECTIVES
+% ==========================================================
+
+\section*{Conclusion générale et perspectives}
+\addcontentsline{toc}{section}{Conclusion générale et perspectives}
+
+Ce Projet de Fin d'Année avait pour ambition de concevoir et de développer une plateforme intelligente de détection des fraudes bancaires capable de dépasser l'analyse isolée des transactions en combinant Intelligence Artificielle, analyse temporelle des graphes transactionnels et assistance conversationnelle. Au terme de ce travail, l'ensemble des grandes étapes de la démarche d'ingénierie a été mené de manière cohérente : étude du domaine bancaire et des limites des dispositifs existants, modélisation rigoureuse selon la norme UML~2.5 et le modèle relationnel (MCD et MLD), analyse exploratoire approfondie des 6\,362\,620 opérations du jeu de données PaySim, conception de la chaîne de fusion de caractéristiques et du scoring explicable, et enfin réalisation d'une plateforme web fonctionnelle et testée baptisée \textbf{ScamTrace}.
+
+Sur le plan méthodologique et technique, ce projet met en valeur trois apports essentiels. Premièrement, la prise en compte conjointe des relations entre comptes et de la chronologie des opérations permet d'identifier des comportements coordonnés, tels que la concentration suivie d'une redistribution rapide de fonds, qui échappent à un examen transaction par transaction. Deuxièmement, la conception orientée explicabilité et gouvernance humaine garantit que chaque alerte s'accompagne de motifs compréhensibles et d'un historique immuable, la confirmation d'une fraude relevant toujours d'une décision explicite du responsable d'agence. Troisièmement, la séparation nette entre la couche de données, le moteur de détection versionné, l'API REST sécurisée et l'interface web rend la plateforme aisément extensible et maintenable.
+
+Plusieurs perspectives d'évolution se dessinent naturellement pour prolonger ce travail. À court terme, il s'agira d'achever la campagne comparative des classificateurs supervisés (Random Forest, XGBoost, LightGBM) sur les caractéristiques fusionnées et de brancher le modèle retenu dans la table \texttt{models} aux côtés de \texttt{baseline-v1}, tout en reliant le service d'assistance à un grand modèle de langage déployé localement afin de garantir la confidentialité des données. À moyen terme, l'ajout d'une diffusion en temps réel par WebSockets, la migration vers une base de données serveur telle que PostgreSQL couplée à une base orientée graphe dédiée (Neo4j) et l'expérimentation de réseaux de neurones sur graphes dynamiques (GNN temporels) permettront d'accompagner le passage à l'échelle sur des flux bancaires massifs. Enfin, à plus long terme, la validation sur des données réelles anonymisées en collaboration avec un établissement financier et la mise en place d'un mécanisme de réentraînement continu face à la dérive des comportements frauduleux ouvriraient la voie à une exploitation industrielle complète.
+
+\newpage
+
+% ==========================================================
+% BIBLIOGRAPHIE
+% ==========================================================
+
+\section*{Bibliographie}
+\addcontentsline{toc}{section}{Bibliographie}
+
+\begin{thebibliography}{9}
+
+\bibitem{lopezrojas2016}
+E.~A. Lopez-Rojas, A.~Elmir et S.~Axelsson,
+\textit{PaySim: A Financial Mobile Money Simulator for Fraud Detection},
+Proceedings of the 28th European Modeling and Simulation Symposium (EMSS), Larnaca, Chypre, 2016, pp.~249--255.
+
+\bibitem{chawla2002}
+N.~V. Chawla, K.~W. Bowyer, L.~O. Hall et W.~P. Kegelmeyer,
+\textit{SMOTE: Synthetic Minority Over-sampling Technique},
+Journal of Artificial Intelligence Research, vol.~16, 2002, pp.~321--357.
+
+\bibitem{dalpozzolo2015}
+A.~Dal Pozzolo, O.~Caelen, R.~A. Johnson et G.~Bontempi,
+\textit{Calibrating Probability with Undersampling for Unbalanced Classification},
+IEEE Symposium Series on Computational Intelligence (SSCI), 2015, pp.~159--166.
+
+\bibitem{chen2016}
+T.~Chen et C.~Guestrin,
+\textit{XGBoost: A Scalable Tree Boosting System},
+Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 2016, pp.~785--794.
+
+\bibitem{lundberg2017}
+S.~M. Lundberg et S.-I. Lee,
+\textit{A Unified Approach to Interpreting Model Predictions},
+Advances in Neural Information Processing Systems (NeurIPS), vol.~30, 2017, pp.~4765--4774.
+
+\bibitem{hamilton2017}
+W.~L. Hamilton, R.~Ying et J.~Leskovec,
+\textit{Inductive Representation Learning on Large Graphs},
+Advances in Neural Information Processing Systems (NeurIPS), vol.~30, 2017, pp.~1024--1034.
+
+\bibitem{fastapi}
+S.~Ram\'irez,
+\textit{FastAPI Framework Documentation},
+Disponible en ligne : \url{https://fastapi.tiangolo.com/}, consulté en 2026.
+
+\bibitem{networkx}
+A.~A. Hagberg, D.~A. Schult et P.~J. Swart,
+\textit{Exploring Network Structure, Dynamics, and Function using NetworkX},
+Proceedings of the 7th Python in Science Conference (SciPy), 2008, pp.~11--15.
+
+\end{thebibliography}
+
+\newpage
+
+% ==========================================================
+% ANNEXES
+% ==========================================================
+
+\appendix
+\section{Annexes}
+
+\subsection{Exemple de jeu de transactions CSV utilisé pour la validation}
+
+Le jeu minimal suivant illustre le scénario de concentration suivie d'une redistribution rapide de fonds utilisé lors des tests fonctionnels et de la démonstration interactive sur la plateforme ScamTrace :
+
+\begin{verbatim}
+id,source,target,amount,type,date
+TX-1,A,H,100,TRANSFER,2026-01-01T09:01:00Z
+TX-2,B,H,200,TRANSFER,2026-01-01T09:02:00Z
+TX-3,H,X,60000,TRANSFER,2026-01-01T09:03:00Z
+TX-4,X,Y,60000,TRANSFER,2025-12-31T18:00:00Z
+\end{verbatim}
+
+Dans ce scénario, \texttt{TX-1} et \texttt{TX-2} créditent successivement le compte \texttt{H} depuis deux origines distinctes (\texttt{A} et \texttt{B}), puis \texttt{TX-3} redistribue 60\,000~MAD vers \texttt{X} dans la minute qui suit, générant un score de 85/100 et une alerte critique. À l'inverse, \texttt{TX-4} survenue la veille ne déclenche que la règle de montant (40/100, niveau modéré), confirmant que le moteur n'exploite jamais d'opérations futures.
+
+\end{document}

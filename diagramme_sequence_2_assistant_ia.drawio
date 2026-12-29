@@ -1,0 +1,118 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="diagramme_sequence_2_assistant_ia" name="sd Assistant Conversationnel IA">
+    <mxGraphModel dx="1550" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1550" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Utilisateur&lt;br&gt;(Analyste / Resp.Agence&lt;br&gt;/ ClientBancaire)" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;spacingTop=36;outlineConnect=0;strokeColor=#1E293B;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="62" y="50" width="44" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="«boundary»&lt;br&gt;:InterfaceChat" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#EFF6FF;strokeColor=#1D4ED8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="205" y="50" width="144" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="«control»&lt;br&gt;:ServiceAuth" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F8FAFC;strokeColor=#1E293B;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="398" y="50" width="144" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="«control»&lt;br&gt;:AssistantIA" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F0FDFA;strokeColor=#0F766E;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="592" y="50" width="144" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="«entity»&lt;br&gt;:BaseDonnees" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#334155;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="785" y="50" width="144" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="«control»&lt;br&gt;:ModeleLLM" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FEFCE8;strokeColor=#B45309;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="978" y="50" width="144" height="798" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="alt  [Session valide &amp; droits d&#x27;accès vérifiés]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=65;height=24;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#1D4ED8;fontColor=#1D4ED8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="48" y="286" width="1055" height="529" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="alt  [Données autorisées trouvées dans la base]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=65;height=24;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#0F766E;fontColor=#0F766E;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="636" y="426" width="453" height="173" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="1: poserQuestion(question, tokenSession)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="199" as="sourcePoint" />
+            <mxPoint x="277" y="199" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="2: verifierSessionEtDroits(tokenSession)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="277" y="235" as="sourcePoint" />
+            <mxPoint x="470" y="235" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="3: resultatVerification(valide, idUser, role)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="272" as="sourcePoint" />
+            <mxPoint x="277" y="272" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="4: traiterQuestion(question, idUser, role)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="277" y="328" as="sourcePoint" />
+            <mxPoint x="664" y="328" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="5: requeterDonneesAutorisees(idUser, role, contexte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="664" y="367" as="sourcePoint" />
+            <mxPoint x="857" y="367" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" value="6: donneesContexte (tx, alertes, scores filtrés par rôle)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="857" y="400" as="sourcePoint" />
+            <mxPoint x="664" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="7: genererReponse(question, donneesContexte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="664" y="468" as="sourcePoint" />
+            <mxPoint x="1050" y="468" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" value="8: reponseContextualisee + references" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1050" y="501" as="sourcePoint" />
+            <mxPoint x="664" y="501" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="9: formulerReponseAbsenceInfo()  [anti-hallucination]" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="664" y="560" as="sourcePoint" />
+            <mxPoint x="664" y="586" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" value="10: enregistrerConversation(idUser, question, reponse, refs)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="664" y="630" as="sourcePoint" />
+            <mxPoint x="857" y="630" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="11: idConversation" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="857" y="658" as="sourcePoint" />
+            <mxPoint x="664" y="658" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="12: reponse, references" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="664" y="694" as="sourcePoint" />
+            <mxPoint x="277" y="694" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" value="13: afficherReponseEtReferences()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="277" y="722" as="sourcePoint" />
+            <mxPoint x="84" y="722" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" value="14: afficherAccesRefuse(403 Forbidden)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="277" y="784" as="sourcePoint" />
+            <mxPoint x="84" y="784" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

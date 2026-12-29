@@ -20,6 +20,9 @@ from pydantic import BaseModel, Field, SecretStr
 from .db import audit, check_password, connection, hash_password, init_db
 from .investigation import detect, import_csv, timestamp
 from .load_paysim import find_paysim_file, load_into_db
+from src.assistant_llm import answer_question
+from src.graph_analysis import analyze_graph_patterns
+from src.ml_engine import load_ml_artifact
 
 
 @asynccontextmanager
@@ -248,16 +251,22 @@ def analyze(user=analyst):
 
 
 TX = """SELECT t.ref AS id,s.number AS source,d.number AS target,t.cents/100.0 AS amount,
- t.occurred AS date,t.kind AS type,r.score,r.level AS risk,r.reasons,r.model
+ t.occurred AS date,t.kind AS type,r.score,r.level AS risk,r.reasons,r.model,
+ rm.score AS ml_score,rm.level AS ml_risk,rm.reasons AS ml_reasons
  FROM transactions t JOIN accounts s ON s.id=t.source JOIN accounts d ON d.id=t.target
- LEFT JOIN results r ON r.tx=t.id AND r.model='baseline-v1' WHERE t.agency=?"""
-ALERT = """SELECT a.id,a.status,a.analyst,a.manager,a.created,r.score,r.level AS risk,r.reasons,t.ref AS transaction_id
- FROM alerts a JOIN results r ON r.id=a.result JOIN transactions t ON t.id=r.tx WHERE t.agency=?"""
+ LEFT JOIN results r ON r.tx=t.id AND r.model='baseline-v1'
+ LEFT JOIN results rm ON rm.tx=t.id AND rm.model='xgboost-hybrid-v1' WHERE t.agency=?"""
+ALERT = """SELECT a.id,a.status,a.analyst,a.manager,a.created,r.score,r.level AS risk,r.reasons,
+ rm.score AS ml_score,rm.level AS ml_risk,rm.reasons AS ml_reasons,t.ref AS transaction_id
+ FROM alerts a JOIN results r ON r.id=a.result JOIN transactions t ON t.id=r.tx
+ LEFT JOIN results rm ON rm.tx=t.id AND rm.model='xgboost-hybrid-v1' WHERE t.agency=?"""
 
 
 def decode_record(row):
     if row.get("reasons") is not None:
         row["reasons"]=json.loads(row["reasons"])
+    if row.get("ml_reasons") is not None:
+        row["ml_reasons"]=json.loads(row["ml_reasons"])
     return row
 
 
@@ -301,7 +310,26 @@ def timeline(account:str,start:datetime|None=Query(None,alias="from"),end:dateti
         one(db,"SELECT id FROM accounts WHERE agency=? AND number=?",(user["agency"],account))
         rows=many(db,TX+""" AND (s.number=? OR d.number=?) AND t.occurred>=? AND t.occurred<?
             ORDER BY t.occurred,t.id LIMIT 501""",(user["agency"],account,account,*period(start,end)))
-        return {"transactions":[decode_record(r) for r in rows[:500]],"truncated":len(rows)>500}
+        txs=[decode_record(r) for r in rows[:500]]
+        in_tx=[t for t in txs if t["target"]==account]
+        out_tx=[t for t in txs if t["source"]==account]
+        counterparties={t["source"] if t["target"]==account else t["target"] for t in txs}
+        daily={}
+        for t in txs:
+            day=str(t["date"])[:10]
+            daily[day]=daily.get(day,0)+1
+        return {
+            "transactions":txs,
+            "truncated":len(rows)>500,
+            "metrics":{
+                "in_count":len(in_tx),
+                "out_count":len(out_tx),
+                "in_volume":round(sum(t["amount"] for t in in_tx),2),
+                "out_volume":round(sum(t["amount"] for t in out_tx),2),
+                "unique_counterparties":len(counterparties),
+                "daily_activity":[{"date":k,"count":v} for k,v in sorted(daily.items())],
+            },
+        }
 
 
 @app.get("/api/accounts/{account}/graph")
@@ -311,7 +339,14 @@ def graph(account:str,start:datetime|None=Query(None,alias="from"),end:datetime|
     nodes={account}
     for row in edges:
         nodes.update([row["source"],row["target"]])
-    return {"nodes":sorted(nodes),"edges":edges,"truncated":data["truncated"]}
+    pat_info=analyze_graph_patterns(edges,focus_account=account)
+    return {
+        "nodes":sorted(nodes),
+        "edges":edges,
+        "truncated":data["truncated"],
+        "patterns":pat_info["patterns"],
+        "pattern_summary":pat_info["summary"],
+    }
 
 
 @app.get("/api/alerts")
@@ -407,6 +442,19 @@ def dashboard(user=Depends(current)):
         return statistics(db,user["agency"])
 
 
+@app.get("/api/models")
+def models_info(user=Depends(current)):
+    art=load_ml_artifact()
+    comp_path=Path(__file__).resolve().parents[1]/"results"/"model_comparison.json"
+    benchmark=json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.exists() else None
+    return {
+        "active_models":["baseline-v1"]+(["xgboost-hybrid-v1"] if art else []),
+        "ml_loaded":art is not None,
+        "ml_metrics":art.get("test_metrics") if art else None,
+        "benchmark":benchmark,
+    }
+
+
 @app.get("/api/reports")
 def report(user=manager):
     with connection() as db:
@@ -416,37 +464,9 @@ def report(user=manager):
 @app.post("/api/assistant/messages")
 def ask(body:Question,user=investigator):
     with connection() as db:
-        match=re.search(r"\b(?:TX|PS)-[\w-]+",body.question,re.I)
-        acc_match=re.search(r"\b[CM]\d{4,}\b",body.question,re.I)
-        ref=body.transaction_id or (match.group() if match else None)
-        if ref:
-            row=db.execute(TX+" AND t.ref=?",(user["agency"],ref)).fetchone()
-            if row is None:
-                answer,ref="Transaction introuvable dans les données accessibles.",None
-            elif row["score"] is None:
-                answer=f"{ref} : analyse en attente."
-            else:
-                reasons=", ".join(json.loads(row["reasons"])) or "aucun indicateur déclenché"
-                answer=f"{ref} ({row['type']} · {row['amount']:,.2f} MAD) : score {row['score']}/100, niveau {row['risk']}. Émetteur {row['source']} → Bénéficiaire {row['target']}. Indices : {reasons}."
-        elif acc_match:
-            acc=acc_match.group().upper()
-            rows=many(db,TX+" AND (s.number=? OR d.number=?) ORDER BY t.occurred DESC LIMIT 200",(user["agency"],acc,acc))
-            if not rows:
-                answer,ref=f"Aucune opération trouvée pour le compte {acc}.",None
-            else:
-                inc=sum(r["amount"] for r in rows if r["target"]==acc)
-                out=sum(r["amount"] for r in rows if r["source"]==acc)
-                flg=sum(1 for r in rows if (r["score"] or 0)>=75)
-                answer=f"Compte {acc} : {len(rows)} opération(s) liée(s) · Flux entrants : {inc:,.2f} MAD · Flux sortants : {out:,.2f} MAD · Opérations à risque élevé : {flg}."
-                ref=acc
-        elif any(word in body.question.lower() for word in ("alerte","synthèse","résumé","type","stat")):
-            data=statistics(db,user["agency"])
-            answer=f"{data['alerts']} alertes détectées sur {data['analyzed']} opérations analysées (volume signalé : {data['flagged_amount']:,.2f} MAD)."
-            ref="dashboard"
-        else:
-            answer="Précisez un identifiant de transaction (PS-… / TX-…), un compte (ex. C985934102) ou demandez une synthèse des alertes."
+        answer,ref,mode=answer_question(db,user,body.question,body.transaction_id)
         db.execute("INSERT INTO exchanges(author,question,answer,reference) VALUES (?,?,?,?)",(user["id"],body.question,answer,ref))
-        return {"answer":answer,"reference":ref,"mode":"structured"}
+        return {"answer":answer,"reference":ref,"mode":mode}
 
 
 @app.get("/api/assistant/history")

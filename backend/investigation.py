@@ -2,8 +2,12 @@ import csv
 import hashlib
 import io
 import json
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+
+from src.features import build_realtime_feature_row
+from src.ml_engine import load_ml_artifact, predict_with_explanation
 
 
 def timestamp(value):
@@ -97,36 +101,122 @@ def import_csv(db, raw, user):
 def detect(db, agency):
     configured = db.execute("SELECT threshold FROM settings WHERE agency=?", (agency,)).fetchone()
     threshold = configured[0] if configured else 75
-    rows = db.execute("""SELECT t.* FROM transactions t WHERE agency=? AND NOT EXISTS
-        (SELECT 1 FROM results r WHERE r.tx=t.id AND r.model='baseline-v1') ORDER BY occurred,id""",(agency,)).fetchall()
-    processed = flagged = 0
+    ml_artifact = load_ml_artifact()
+    if ml_artifact is not None:
+        db.execute("INSERT OR IGNORE INTO models VALUES ('xgboost-hybrid-v1','xgboost')")
+
+    rows = db.execute("""SELECT t.*, s.number AS src_num, d.number AS dst_num
+        FROM transactions t
+        JOIN accounts s ON s.id=t.source
+        JOIN accounts d ON d.id=t.target
+        WHERE t.agency=? AND NOT EXISTS
+        (SELECT 1 FROM results r WHERE r.tx=t.id AND r.model='baseline-v1')
+        ORDER BY t.occurred, t.id""", (agency,)).fetchall()
+    processed = flagged = ml_scored = 0
+
+    # Pré-chargement des compteurs causaux existants en mémoire (rapide même sur 5 000+ lignes PaySim)
+    orig_cnt = defaultdict(int)
+    dest_cnt = defaultdict(int)
+    dest_sum = defaultdict(float)
+    dest_last = {}
+    dest_in_set = defaultdict(set)
+    orig_out_set = defaultdict(set)
+    pair_cnt = defaultdict(int)
+    if ml_artifact is not None and rows:
+        first_dt = rows[0]["occurred"]
+        prior = db.execute(
+            "SELECT source, target, cents, occurred FROM transactions WHERE agency=? AND occurred<? ORDER BY occurred, id",
+            (agency, first_dt),
+        )
+        for p in prior:
+            s_id, d_id, amt, occ = p["source"], p["target"], p["cents"] / 100.0, p["occurred"]
+            orig_cnt[s_id] += 1
+            dest_cnt[d_id] += 1
+            dest_sum[d_id] += amt
+            dest_last[d_id] = occ
+            dest_in_set[d_id].add(s_id)
+            orig_out_set[s_id].add(d_id)
+            pair_cnt[(s_id, d_id)] += 1
+
     for tx in rows:
-        start = timestamp((datetime.fromisoformat(tx["occurred"]) - timedelta(hours=1)).isoformat())
-        window = (tx["source"],start,tx["occurred"])
-        sent = db.execute("SELECT count(*) FROM transactions WHERE source=? AND occurred>=? AND occurred<?",window).fetchone()[0]
-        origins = db.execute("SELECT count(DISTINCT source) FROM transactions WHERE target=? AND occurred>=? AND occurred<?",window).fetchone()[0]
+        occurred = tx["occurred"]
+        start = timestamp((datetime.fromisoformat(occurred) - timedelta(hours=1)).isoformat())
+        window = (tx["source"], start, occurred)
+        sent = db.execute("SELECT count(*) FROM transactions WHERE source=? AND occurred>=? AND occurred<?", window).fetchone()[0]
+        origins = db.execute("SELECT count(DISTINCT source) FROM transactions WHERE target=? AND occurred>=? AND occurred<?", window).fetchone()[0]
         old_org, new_org = tx["old_org_cents"], tx["new_org_cents"]
         old_dst, new_dst = tx["old_dst_cents"], tx["new_dst_cents"]
-        drained = (old_org is not None and new_org is not None and tx["kind"] in ("TRANSFER","CASH_OUT")
+        drained = (old_org is not None and new_org is not None and tx["kind"] in ("TRANSFER", "CASH_OUT")
                    and old_org > 0 and new_org == 0 and abs(old_org - tx["cents"]) <= 100)
         vanished = (old_dst is not None and new_dst is not None and tx["kind"] == "TRANSFER"
                     and tx["cents"] > 0 and old_dst == 0 and new_dst == 0)
-        rules = [(tx["cents"] >= 5_000_000,40,"Montant ≥ 50 000 MAD"),
-                 (sent >= 3,35,"Au moins trois envois dans l’heure précédente"),
-                 (origins >= 2,45,"Redistribution après réception de plusieurs comptes"),
-                 (drained,50,"Vidage complet du compte émetteur (TRANSFER/CASH_OUT)"),
-                 (vanished,35,"Solde bénéficiaire inchangé après transfert")]
-        score = min(100,sum(points for applies,points,_ in rules if applies))
-        reasons = [reason for applies,_,reason in rules if applies]
+        rules = [(tx["cents"] >= 5_000_000, 40, "Montant ≥ 50 000 MAD"),
+                 (sent >= 3, 35, "Au moins trois envois dans l’heure précédente"),
+                 (origins >= 2, 45, "Redistribution après réception de plusieurs comptes"),
+                 (drained, 50, "Vidage complet du compte émetteur (TRANSFER/CASH_OUT)"),
+                 (vanished, 35, "Solde bénéficiaire inchangé après transfert")]
+        score = min(100, sum(points for applies, points, _ in rules if applies))
+        reasons = [reason for applies, _, reason in rules if applies]
         level = "ELEVE" if score >= threshold else ("MODERE" if score >= 35 else "FAIBLE")
         result = db.execute("INSERT INTO results(tx,model,score,level,reasons) VALUES (?,'baseline-v1',?,?,?)",
-                            (tx["id"],score,level,json.dumps(reasons,ensure_ascii=False))).lastrowid
+                            (tx["id"], score, level, json.dumps(reasons, ensure_ascii=False))).lastrowid
         processed += 1
+
+        if ml_artifact is not None:
+            s_id, d_id = tx["source"], tx["target"]
+            amt_val = tx["cents"] / 100.0
+            dt_obj = datetime.fromisoformat(occurred)
+            dt_last = -1.0
+            if d_id in dest_last:
+                dt_last = max(0.0, (dt_obj - datetime.fromisoformat(dest_last[d_id])).total_seconds() / 3600.0)
+            dest_mean = (dest_sum[d_id] / dest_cnt[d_id]) if dest_cnt[d_id] > 0 else 0.0
+            feat_row = build_realtime_feature_row(
+                amount=amt_val,
+                tx_type=tx["kind"],
+                hour_of_day=dt_obj.hour,
+                orig_tx_count_prev=orig_cnt[s_id],
+                dest_tx_count_prev=dest_cnt[d_id],
+                orig_tx_count_1h_prev=sent,
+                dest_tx_count_1h_prev=0,
+                time_since_last_dest_tx=dt_last,
+                dest_prev_mean_amount=dest_mean,
+                dest_in_degree_prev=len(dest_in_set[d_id]),
+                orig_in_degree_prev=len(dest_in_set[s_id]),
+                orig_out_degree_prev=len(orig_out_set[s_id]),
+                pair_tx_count_prev=pair_cnt[(s_id, d_id)],
+                orig_received_prev_sum=dest_sum[s_id],
+                oldbalance_org=(old_org / 100.0) if old_org is not None else 0.0,
+                oldbalance_dest=(old_dst / 100.0) if old_dst is not None else 0.0,
+                dest_is_merchant=str(tx["dst_num"]).startswith("M"),
+            )
+            ml_pred = predict_with_explanation(feat_row)
+            if ml_pred is not None:
+                ml_sc = ml_pred["ml_score"]
+                ml_lvl = "ELEVE" if ml_sc >= threshold else ("MODERE" if ml_sc >= 35 else "FAIBLE")
+                db.execute(
+                    "INSERT OR IGNORE INTO results(tx,model,score,level,reasons) VALUES (?,'xgboost-hybrid-v1',?,?,?)",
+                    (tx["id"], ml_sc, ml_lvl, json.dumps(ml_pred["shap_reasons"], ensure_ascii=False)),
+                )
+                ml_scored += 1
+            # Mise à jour causale APRÈS inférence
+            orig_cnt[s_id] += 1
+            dest_cnt[d_id] += 1
+            dest_sum[d_id] += amt_val
+            dest_last[d_id] = occurred
+            dest_in_set[d_id].add(s_id)
+            orig_out_set[s_id].add(d_id)
+            pair_cnt[(s_id, d_id)] += 1
+
         if score >= threshold:
-            alert = db.execute("INSERT INTO alerts(result) VALUES (?)",(result,)).lastrowid
-            db.execute("INSERT INTO history(alert,status,observation) VALUES (?,'NOUVELLE','Signalement automatique')",(alert,))
+            alert = db.execute("INSERT INTO alerts(result) VALUES (?)", (result,)).lastrowid
+            db.execute("INSERT INTO history(alert,status,observation) VALUES (?,'NOUVELLE','Signalement automatique')", (alert,))
             db.execute("""INSERT INTO notifications(alert,client,message) SELECT ?,client_id,?
-                          FROM accounts WHERE id=?""",(alert,f"Votre opération {tx['ref']} nécessite une vérification.",tx["source"]))
+                          FROM accounts WHERE id=?""", (alert, f"Votre opération {tx['ref']} nécessite une vérification.", tx["source"]))
             flagged += 1
-    return {"analyzed":processed,"alerts_created":flagged,"model":"baseline-v1"}
+    return {
+        "analyzed": processed,
+        "alerts_created": flagged,
+        "model": "xgboost-hybrid-v1" if ml_artifact is not None else "baseline-v1",
+        "ml_scored": ml_scored,
+    }
 

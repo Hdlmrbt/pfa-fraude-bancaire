@@ -1,0 +1,121 @@
+{
+  "dataset": "PaySim (6,362,620 transactions, strictement causal sans newbalance*)",
+  "split": {
+    "train": {
+      "rows": 4463587,
+      "frauds": 3643,
+      "step_max": 323
+    },
+    "val": {
+      "rows": 980416,
+      "frauds": 564,
+      "step_range": [
+        324,
+        378
+      ]
+    },
+    "test": {
+      "rows": 918617,
+      "frauds": 4006,
+      "step_min": 379
+    }
+  },
+  "best_hyperparams": {
+    "max_depth": 8,
+    "learning_rate": 0.06,
+    "min_child_weight": 5,
+    "reg_lambda": 5.0,
+    "best_iteration": 102
+  },
+  "models": {
+    "baseline_v1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "auc_pr": 0.0067,
+      "roc_auc": 0.666,
+      "threshold": 0.75,
+      "infer_ms_per_tx": 0.0,
+      "confusion": {
+        "tn": 914520,
+        "fp": 91,
+        "fn": 4006,
+        "tp": 0
+      }
+    },
+    "logistic_regression": {
+      "precision": 0.8553,
+      "recall": 0.7541,
+      "f1": 0.8015,
+      "auc_pr": 0.8222,
+      "roc_auc": 0.9981,
+      "threshold": 0.966,
+      "infer_ms_per_tx": 0.0004,
+      "confusion": {
+        "tn": 914100,
+        "fp": 511,
+        "fn": 985,
+        "tp": 3021
+      }
+    },
+    "random_forest": {
+      "precision": 0.9977,
+      "recall": 0.9905,
+      "f1": 0.9941,
+      "auc_pr": 0.9998,
+      "roc_auc": 1.0,
+      "threshold": 0.86,
+      "infer_ms_per_tx": 0.0024,
+      "confusion": {
+        "tn": 914602,
+        "fp": 9,
+        "fn": 38,
+        "tp": 3968
+      }
+    },
+    "xgboost_tx_only": {
+      "precision": 0.9857,
+      "recall": 0.7728,
+      "f1": 0.8664,
+      "auc_pr": 0.9771,
+      "roc_auc": 0.9999,
+      "threshold": 0.9983,
+      "infer_ms_per_tx": 0.0005,
+      "confusion": {
+        "tn": 914566,
+        "fp": 45,
+        "fn": 910,
+        "tp": 3096
+      }
+    },
+    "xgboost_fused": {
+      "precision": 0.9901,
+      "recall": 0.8465,
+      "f1": 0.9127,
+      "auc_pr": 0.9847,
+      "roc_auc": 0.9999,
+      "threshold": 0.9973,
+      "infer_ms_per_tx": 0.0007,
+      "confusion": {
+        "tn": 914577,
+        "fp": 34,
+        "fn": 615,
+        "tp": 3391
+      }
+    }
+  },
+  "top_shap_features": {
+    "amount_to_oldbalance_ratio": 2.7981,
+    "is_full_balance_attempt": 2.1065,
+    "is_payment": 0.8747,
+    "is_cash_in": 0.5142,
+    "oldbalanceOrg": 0.5101,
+    "oldbalanceDest": 0.4174,
+    "is_cash_out": 0.405,
+    "amount": 0.3705,
+    "hour_of_day": 0.2766,
+    "dest_is_merchant": 0.2034,
+    "is_transfer": 0.1985,
+    "time_since_last_dest_tx": 0.194
+  }
+}

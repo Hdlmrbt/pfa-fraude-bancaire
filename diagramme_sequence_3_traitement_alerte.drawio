@@ -1,0 +1,175 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="diagramme_sequence_3_traitement_alerte" name="sd Traitement &amp; Validation Alerte">
+    <mxGraphModel dx="1550" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1550" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Analyste" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;spacingTop=36;outlineConnect=0;strokeColor=#1E293B;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="62" y="50" width="44" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Responsable&lt;br&gt;d&#x27;agence" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;spacingTop=36;outlineConnect=0;strokeColor=#1E293B;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="261" y="50" width="44" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="«boundary»&lt;br&gt;:InterfaceAlertes" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#EFF6FF;strokeColor=#1D4ED8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="410" y="50" width="144" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="«control»&lt;br&gt;:ServiceAlerte" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FEF2F2;strokeColor=#991B1B;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="608" y="50" width="144" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="«control»&lt;br&gt;:AnalyseurGraphe&lt;br&gt;Temporel" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F0FDFA;strokeColor=#0F766E;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="807" y="50" width="144" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="«entity»&lt;br&gt;:BaseDonnees" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#334155;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1006" y="50" width="144" height="891" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="alt  [Alerte critique / Risque élevé → Escalade vers Responsable d&#x27;agence]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=65;height=24;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#B45309;fontColor=#B45309;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="48" y="496" width="1078" height="422" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="1: selectionnerAlerte(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="168" as="sourcePoint" />
+            <mxPoint x="482" y="168" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="10" value="2: chargerDossierAlerte(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="199" as="sourcePoint" />
+            <mxPoint x="680" y="199" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="3: getAlerteEtHistorique(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="230" as="sourcePoint" />
+            <mxPoint x="1078" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="4: alerte, historiqueActions" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1078" y="258" as="sourcePoint" />
+            <mxPoint x="680" y="258" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="5: getSousGrapheEtChronologie(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="291" as="sourcePoint" />
+            <mxPoint x="879" y="291" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="6: sousGraphe, evolutionTemporelle" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="879" y="319" as="sourcePoint" />
+            <mxPoint x="680" y="319" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" value="7: afficherDetailsGrapheEtChronologie()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="350" as="sourcePoint" />
+            <mxPoint x="482" y="350" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="8: ajouterObservation(idAlerte, EN_COURS, obs)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="378" as="sourcePoint" />
+            <mxPoint x="482" y="378" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" value="9: majStatut(idAlerte, EN_COURS, obs)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="400" as="sourcePoint" />
+            <mxPoint x="680" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="10: sauvegarderStatutEtHistorique(NOUVELLE -&gt; EN_COURS)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="420" as="sourcePoint" />
+            <mxPoint x="1078" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" value="11: miseAJourOK" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1078" y="445" as="sourcePoint" />
+            <mxPoint x="680" y="445" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="12: escaladerAlerteCritique(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="549" as="sourcePoint" />
+            <mxPoint x="482" y="549" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="13: assignerResponsableAgence(idAlerte)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="577" as="sourcePoint" />
+            <mxPoint x="680" y="577" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" value="14: notifierAlerteAValider(idAlerte, dossier)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="610" as="sourcePoint" />
+            <mxPoint x="283" y="610" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" value="15: saisirDecision(idAlerte, CONFIRMEE, motif)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="283" y="644" as="sourcePoint" />
+            <mxPoint x="482" y="644" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="16: validerDecision(idAlerte, decision, motif)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="669" as="sourcePoint" />
+            <mxPoint x="680" y="669" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="25" value="17: enregistrerDecisionEtHistorique(EN_COURS -&gt; CONFIRMEE)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="692" as="sourcePoint" />
+            <mxPoint x="1078" y="692" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" value="18: historiqueEnregistre" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1078" y="717" as="sourcePoint" />
+            <mxPoint x="680" y="717" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="27" value="19: confirmerClotureDossier()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="745" as="sourcePoint" />
+            <mxPoint x="283" y="745" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="28" value="20: rejeterAlerte(idAlerte, motifFauxPositif)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="84" y="815" as="sourcePoint" />
+            <mxPoint x="482" y="815" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="29" value="21: majStatut(idAlerte, REJETEE, motif)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="834" as="sourcePoint" />
+            <mxPoint x="680" y="834" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="30" value="22: enregistrerHistorique(EN_COURS -&gt; REJETEE)" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;strokeColor=#0F172A;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="851" as="sourcePoint" />
+            <mxPoint x="1078" y="851" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="31" value="23: rejetEnregistre" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1078" y="876" as="sourcePoint" />
+            <mxPoint x="680" y="876" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="32" value="24: afficherAlerteRejetee()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;strokeColor=#475569;fontSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="482" y="900" as="sourcePoint" />
+            <mxPoint x="84" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
