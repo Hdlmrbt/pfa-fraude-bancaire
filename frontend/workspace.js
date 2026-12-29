@@ -3,7 +3,7 @@ const app = document.querySelector('#app');
 const dialog = document.querySelector('#detail');
 const feedback = document.querySelector('#feedback');
 const sessionKey = 'scamtrace.session';
-const themeKey = 'scamtrace.theme';
+const themeKey = 'scamtrace.theme.navy';
 const pinKey = 'scamtrace.pinned';
 const roboPosKey = 'scamtrace.robopos';
 
@@ -41,7 +41,7 @@ const SERIES_META = [
 
 const roleNames = { admin: 'Administrateur', analyst: 'Analyste', manager: 'Responsable d’agence' };
 const states = { NOUVELLE: 'Nouvelle', EN_COURS: 'En cours', CONFIRMEE: 'Confirmée', REJETEE: 'Rejetée', CLOTUREE: 'Clôturée' };
-const riskLabels = { ELEVE: 'Élevé', MODERE: 'Modéré', FAIBLE: 'Faible' };
+const riskLabels = { ELEVE: 'Fraude', MODERE: 'Suspect', FAIBLE: 'Sûr' };
 const currency = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
 const intFmt = new Intl.NumberFormat('fr-FR');
 const sample = [
@@ -57,10 +57,26 @@ const shortId = value => {
   return s.length > 16 ? s.slice(0, 9) + '…' + s.slice(-4) : s;
 };
 const fmtDate = value => String(value ?? '').slice(0, 16).replace('T', ' ');
-const brandFull = '<a class="brand" href="#dashboard"><img src="logo.svg" alt="ScamTrace" width="26" height="26"><span>ScamTrace</span></a>';
-const brandRail = '<a class="brand" href="#dashboard" title="ScamTrace"><img src="logo.svg" alt="ScamTrace" width="26" height="26"><span class="rail-text">ScamTrace</span></a>';
+const coinSvg = `<svg class="brand-coins" width="28" height="28" viewBox="-2 -8 68 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g class="coin-layer coin-bottom">
+    <path d="M7 35C7 32.3478 9.63392 29.8043 14.3223 27.9289C19.0107 26.0536 25.3696 25 32 25C38.6304 25 44.9893 26.0536 49.6777 27.9289C54.3661 29.8043 57 32.3478 57 35V42C57 44.6522 54.3661 47.1957 49.6777 49.0711C44.9893 50.9464 38.6304 52 32 52C25.3696 52 19.0107 50.9464 14.3223 49.0711C9.63392 47.1957 7 44.6522 7 42V35Z" fill="#244de2" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
+    <path d="M13 43V47M22 45V50M32 46V50M42 45V50M51 43V47" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
+  </g>
+  <g class="coin-layer coin-middle">
+    <path d="M7 28C7 25.3478 9.63392 22.8043 14.3223 20.9289C19.0107 19.0536 25.3696 18 32 18C38.6304 18 44.9893 19.0536 49.6777 20.9289C54.3661 22.8043 57 25.3478 57 28V35C57 37.6522 54.3661 40.1957 49.6777 42.0711C44.9893 43.9464 38.6304 45 32 45C25.3696 45 19.0107 43.9464 14.3223 42.0711C9.63392 40.1957 7 37.6522 7 35V28Z" fill="#7295ff" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
+    <path d="M13 36V40M22 38V43M32 39V43M42 38V43M51 36V40" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
+  </g>
+  <g class="coin-layer coin-top">
+    <path d="M7 20C7 17.3478 9.63392 14.8043 14.3223 12.9289C19.0107 11.0536 25.3696 10 32 10C38.6304 10 44.9893 11.0536 49.6777 12.9289C54.3661 14.8043 57 17.3478 57 20V28C57 30.6522 54.3661 33.1957 49.6777 35.0711C44.9893 36.9464 38.6304 38 32 38C25.3696 38 19.0107 36.9464 14.3223 35.0711C9.63392 33.1957 7 30.6522 7 28V20Z" fill="#7295ff" stroke-width="2" stroke-linejoin="round" stroke="#182f91"/>
+    <path d="M13 28V33M22 31V36M32 32V36M42 31V36M51 28V33" stroke-width="1.5" stroke-linecap="round" stroke="#193ab7"/>
+    <path d="M32 30C45.8071 30 57 25.5228 57 20C57 14.4772 45.8071 10 32 10C18.1929 10 7 14.4772 7 20C7 25.5228 18.1929 30 32 30Z" fill="#edf1ff" stroke-width="2" stroke="#182f91"/>
+    <path d="M32 26.5C43.0457 26.5 52 23.5899 52 20C52 16.4101 43.0457 13.5 32 13.5C20.9543 13.5 12 16.4101 12 20C12 23.5899 20.9543 26.5 32 26.5Z" fill="#edf1ff" stroke-width="1.5" stroke="#244de2"/>
+  </g>
+</svg>`;
+const brandFull = `<a class="brand" href="#dashboard">${coinSvg}<span>ScamTrace</span></a>`;
+const brandRail = `<a class="brand" href="#dashboard" title="ScamTrace">${coinSvg}<span class="rail-text">ScamTrace</span></a>`;
 
-let theme = localStorage.getItem(themeKey) || 'dark';
+let theme = localStorage.getItem(themeKey) || 'light';
 document.documentElement.dataset.theme = theme;
 
 let sidebarPinned = localStorage.getItem(pinKey) === '1';
@@ -85,6 +101,7 @@ let cachedStats = null;
 let lastExportRows = [];
 let activeChartPoints = null;
 let roboMessages = [];
+let pendingAssistantPrompt = '';
 
 function setTheme(next) {
   theme = next;
@@ -203,7 +220,6 @@ function loginScreen(prefill = '') {
       <p class="form-error" role="alert"></p>
       <button class="button primary">Se connecter</button>
     </form>
-    <a class="link-button" href="demo.html">Ouvrir la démo locale hors ligne →</a>
   </section></main>`;
 }
 
@@ -330,8 +346,205 @@ function copyableId(full, display) {
   return `<button type="button" class="copy-id" data-copy="${esc(full)}" title="Copier ${esc(full)}">${esc(display || shortId(full))}</button>`;
 }
 
+/* Format chat text cleanly (paragraphs, bullet lists, bold, code) + inline clickable Account & Transaction chips */
+function formatInlineEntities(escapedStr, interactive = true) {
+  return escapedStr.replace(/\b((?:PS|TX)-[A-Za-z0-9_-]{1,64})\b|\b([CM]\d{4,})\b/g, (full, tx, acc) => {
+    if (!interactive) return `<code class="chat-code">${full}</code>`;
+    if (tx) {
+      return `<button type="button" class="chat-entity-chip" data-open-tx="${tx}" title="Ouvrir ${tx}"><span class="dot CASH_OUT"></span>${shortId(tx)} ↗</button>`;
+    }
+    const up = acc.toUpperCase();
+    return `<button type="button" class="chat-entity-chip" data-graph="${up}" title="Ouvrir le compte ${up}"><span class="dot TRANSFER"></span>${up} ↗</button>`;
+  });
+}
+
+function formatInlineChat(rawLine, interactive = true) {
+  const safe = esc(rawLine);
+  return safe.replace(/`([^`\n]+)`|\*\*([^*\n]+)\*\*|\b((?:PS|TX)-[A-Za-z0-9_-]{1,64})\b|\b([CM]\d{4,})\b/g,
+    (full, code, bold, tx, acc) => {
+      if (code !== undefined) {
+        const trimmed = code.trim();
+        if (interactive && /^[CM]\d{4,}$/i.test(trimmed)) {
+          const up = trimmed.toUpperCase();
+          return `<button type="button" class="chat-entity-chip" data-graph="${up}" title="Ouvrir le compte ${up}"><span class="dot TRANSFER"></span>${up} ↗</button>`;
+        }
+        if (interactive && /^(?:PS|TX)-[A-Za-z0-9_-]{1,64}$/i.test(trimmed)) {
+          return `<button type="button" class="chat-entity-chip" data-open-tx="${trimmed}" title="Ouvrir ${trimmed}"><span class="dot CASH_OUT"></span>${shortId(trimmed)} ↗</button>`;
+        }
+        return `<code class="chat-code">${code}</code>`;
+      }
+      if (bold !== undefined) {
+        return `<strong>${formatInlineEntities(bold, interactive)}</strong>`;
+      }
+      if (tx !== undefined && interactive) {
+        return `<button type="button" class="chat-entity-chip" data-open-tx="${tx}" title="Ouvrir ${tx}"><span class="dot CASH_OUT"></span>${shortId(tx)} ↗</button>`;
+      }
+      if (acc !== undefined && interactive) {
+        const up = acc.toUpperCase();
+        return `<button type="button" class="chat-entity-chip" data-graph="${up}" title="Ouvrir le compte ${up}"><span class="dot TRANSFER"></span>${up} ↗</button>`;
+      }
+      return full;
+    });
+}
+
+function formatChatBody(rawText, { interactive = true } = {}) {
+  const lines = String(rawText ?? '').replace(/\r\n/g, '\n').split('\n');
+  const blocks = [];
+  let para = [];
+  let list = [];
+
+  const flushPara = () => {
+    if (para.length) {
+      blocks.push(`<p class="chat-p">${para.join('<br>')}</p>`);
+      para = [];
+    }
+  };
+  const flushList = () => {
+    if (list.length) {
+      blocks.push(`<ul class="chat-list">${list.map(li => `<li>${li}</li>`).join('')}</ul>`);
+      list = [];
+    }
+  };
+
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      flushPara();
+      flushList();
+      continue;
+    }
+    const headMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
+    if (headMatch) {
+      flushPara();
+      flushList();
+      blocks.push(`<div class="chat-heading">${formatInlineChat(headMatch[1], interactive)}</div>`);
+      continue;
+    }
+    const listMatch = trimmed.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (listMatch) {
+      flushPara();
+      list.push(formatInlineChat(listMatch[1], interactive));
+      continue;
+    }
+    flushList();
+    para.push(formatInlineChat(trimmed, interactive));
+  }
+  flushPara();
+  flushList();
+  return `<div class="chat-body">${blocks.join('') || '<p class="chat-p"></p>'}</div>`;
+}
+
+function buildAssistantActionButtons(rawText) {
+  if (!user || user.role === 'admin') return '';
+  const text = String(rawText ?? '');
+  const accounts = [...new Set((text.match(/\b[CM]\d{4,}\b/gi) || []).map(a => a.toUpperCase()))].slice(0, 4);
+  const txs = [...new Set(text.match(/\b(?:PS|TX)-[A-Za-z0-9_-]{1,64}\b/gi) || [])].slice(0, 3);
+  const channels = [...new Set((text.match(/\b(?:TRANSFER|CASH_OUT|PAYMENT|CASH_IN|DEBIT)\b/g) || []))].slice(0, 2);
+
+  const btns = [];
+  for (const acc of accounts) {
+    btns.push(`<button type="button" class="button sm msg-chip" data-graph="${esc(acc)}">${icon('graph')}Compte ${esc(acc)} →</button>`);
+  }
+  if (accounts.length === 1) {
+    btns.push(`<button type="button" class="button sm msg-chip" data-account-tx="${esc(accounts[0])}">${icon('transactions')}Transactions ${esc(accounts[0])}</button>`);
+  }
+  for (const tx of txs) {
+    btns.push(`<button type="button" class="button sm msg-chip" data-open-tx="${esc(tx)}">${icon('alert')}Ouvrir ${esc(shortId(tx))} →</button>`);
+  }
+  if (btns.length < 3) {
+    for (const ch of channels) {
+      btns.push(`<button type="button" class="button sm msg-chip" data-channel-jump="${esc(ch)}"><span class="dot ${esc(ch)}"></span>Flux ${esc(ch)} →</button>`);
+    }
+  }
+  if (!txs.length && /\balertes?\b/i.test(text) && btns.length < 4) {
+    btns.push(`<button type="button" class="button sm msg-chip" data-nav-jump="alerts">${icon('alert')}Centre d’alertes →</button>`);
+  }
+  return btns.length ? `<div class="msg-action-bar">${btns.join('')}</div>` : '';
+}
+
+function renderBotBubble(answer, timestampStr = '') {
+  const txt = String(answer ?? '');
+  const badges = [];
+  if (/fraude|élevé|critique|alerte|vidage/i.test(txt)) badges.push('<span class="trust-pill fraud">Fraude</span>');
+  if (/suspect|modéré|surveillance|écart/i.test(txt)) badges.push('<span class="trust-pill warn">Suspect</span>');
+  if (/\bsûr\b|faible|normal|conforme|0 alerte/i.test(txt)) badges.push('<span class="trust-pill safe">Sûr</span>');
+  const pillRow = badges.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${badges.join('')}</div>` : '';
+  return `<div class="message">
+    <div class="msg-sender"><span class="dot TRANSFER"></span>Trace-Bot · Gemini</div>
+    ${formatChatBody(answer, { interactive: true })}
+    ${pillRow}
+    ${buildAssistantActionButtons(answer)}
+    ${timestampStr ? `<small class="msg-time mono">${esc(timestampStr)} UTC</small>` : ''}
+  </div>`;
+}
+
+function renderUserBubble(question) {
+  return `<div class="message user">${formatChatBody(question, { interactive: false })}</div>`;
+}
+
+async function openTransactionFromChat(txRef) {
+  document.querySelector('#robo-drawer')?.classList.remove('open');
+  document.querySelector('#robo-dock')?.classList.remove('drawer-open');
+  try {
+    const alerts = await api('alerts?page=1');
+    const found = alerts.find(a => String(a.transaction_id).toLowerCase() === String(txRef).toLowerCase());
+    if (found) {
+      await openCase(found.id);
+      return;
+    }
+  } catch {}
+  txQuery = txRef;
+  txType = '';
+  txRisk = '';
+  page = 1;
+  if (location.hash === '#transactions') await render();
+  else location.hash = 'transactions';
+}
+
+async function sendAssistantPrompt(question) {
+  const q = String(question || '').trim();
+  if (!q) return;
+  const msgBox = document.querySelector('#messages');
+  const input = document.querySelector('#ask input[name="question"]');
+  if (!msgBox) {
+    await api('assistant/messages', { method: 'POST', json: { question: q } });
+    location.hash = 'assistant';
+    return;
+  }
+  if (input) input.value = '';
+  msgBox.insertAdjacentHTML('beforeend', renderUserBubble(q));
+  const loader = document.createElement('div');
+  loader.className = 'message';
+  loader.innerHTML = `<div class="msg-sender"><span class="dot live"></span>Trace-Bot · Gemini</div><div class="typing-dots" aria-label="Analyse en cours"><i></i><i></i><i></i></div>`;
+  msgBox.appendChild(loader);
+  msgBox.scrollTop = msgBox.scrollHeight;
+
+  try {
+    const res = await api('assistant/messages', { method: 'POST', json: { question: q } });
+    const nowUtc = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    loader.outerHTML = renderBotBubble(res.answer, nowUtc);
+  } catch (err) {
+    loader.outerHTML = `<div class="message"><div class="info-block" style="color:var(--neg)">${esc(err.message)}</div></div>`;
+  }
+  msgBox.scrollTop = msgBox.scrollHeight;
+  input?.focus();
+}
+
 function dotLabel(cls, text) {
   return `<span class="status-inline"><span class="dot ${esc(cls)}"></span><span>${esc(text)}</span></span>`;
+}
+
+function trustRiskPill(level) {
+  if (level === 'ELEVE') return '<span class="trust-pill fraud">Fraude</span>';
+  if (level === 'MODERE') return '<span class="trust-pill warn">Suspect</span>';
+  if (level === 'FAIBLE') return '<span class="trust-pill safe">Sûr</span>';
+  return '<span class="mono">En attente</span>';
+}
+
+function trustStatusPill(st) {
+  if (st === 'NOUVELLE' || st === 'CONFIRMEE') return `<span class="trust-pill fraud">${esc(states[st] || st)}</span>`;
+  if (st === 'EN_COURS') return `<span class="trust-pill warn">${esc(states[st] || st)}</span>`;
+  return `<span class="trust-pill safe">${esc(states[st] || st)}</span>`;
 }
 
 function scoreCell(score, level) {
@@ -577,7 +790,7 @@ function txTableHtml(rows, { showAction = true } = {}) {
       <td>${copyableId(t.source, t.source)}</td>
       <td>${copyableId(t.target, t.target)}</td>
       <td class="num-col mono cell-primary">${currency.format(t.amount)}</td>
-      <td>${dotLabel(t.risk || 'FAIBLE', riskLabels[t.risk] || 'En attente')}</td>
+      <td>${trustRiskPill(t.risk)}</td>
       <td class="num-col">${scoreCell(t.score, t.risk)}</td>
       <td class="mono">${esc(fmtDate(t.date))}</td>
       ${showAction ? `<td class="num-col"><button type="button" class="button sm" data-graph="${esc(t.source)}">${icon('graph')}Graphe</button></td>` : ''}
@@ -593,7 +806,7 @@ function alertTableHtml(rows) {
       <td class="mono cell-primary">#${Number(a.id)}</td>
       <td>${copyableId(a.transaction_id)}</td>
       <td>${esc((a.reasons || [])[0] || 'Signalement automatique')}</td>
-      <td>${dotLabel(a.status, states[a.status])}</td>
+      <td>${trustStatusPill(a.status)}</td>
       <td class="num-col">${scoreCell(a.score, a.risk || 'ELEVE')}</td>
       <td class="mono">${esc(fmtDate(a.created))}</td>
       <td class="num-col"><button type="button" class="button sm primary" data-case="${Number(a.id)}">Examiner</button></td>
@@ -827,35 +1040,54 @@ async function content(route) {
       const topTx = sampleAlerts[0]?.transaction_id || 'TX-3';
       const topAcc = stats.top_accounts?.[0]?.account || 'C985934102';
       const ordered = [...history].reverse();
-      return `
-        ${heading('Assistant d’investigation', 'Requêtes structurées SQLite')}
-        <div class="main-split">
+      return `<div class="assistant-screen">
+        ${heading('Assistant IA Gemini', 'Connecté aux données SQLite de l’agence')}
+        <div class="assistant-split">
           <section class="panel chat-shell alive-item">
             <div class="chat-messages" id="messages">
-              <div class="message">Posez une question sur une référence de transaction, un compte PaySim ou demandez la synthèse des alertes.<small>Périmètre agence ${esc(user.agency)}</small></div>
-              ${ordered.map(r => `<div class="message user">${esc(r.question)}</div><div class="message">${esc(r.answer)}<small class="mono">${esc(r.created)} UTC</small></div>`).join('')}
+              <div class="message">
+                <div class="msg-sender"><span class="dot live"></span>Trace-Bot · Gemini</div>
+                <div class="chat-body">
+                  <p class="chat-p">Bonjour <strong>${esc(user.name)}</strong>. Posez-moi une question sur les flux PaySim : chaque compte ou transaction cité génère un bouton cliquable direct.</p>
+                </div>
+                <div class="msg-action-bar">
+                  <button type="button" class="button sm msg-chip" data-graph="${esc(topAcc)}">${icon('graph')}Compte ${esc(topAcc)} →</button>
+                  <button type="button" class="button sm msg-chip" data-open-tx="${esc(topTx)}">${icon('alert')}Alerte ${esc(shortId(topTx))} →</button>
+                  <button type="button" class="button sm msg-chip" data-nav-jump="alerts">${icon('alert')}Centre d’alertes →</button>
+                </div>
+                <small class="msg-time">Google Gemini · Périmètre agence ${esc(user.agency)}</small>
+              </div>
+              ${ordered.map(r => `${renderUserBubble(r.question)}${renderBotBubble(r.answer, r.created)}`).join('')}
             </div>
             <div class="suggestions">
-              <button type="button" class="button sm" data-suggest="Synthèse des alertes">Synthèse des alertes</button>
-              <button type="button" class="button sm" data-suggest="Analyse le compte ${esc(topAcc)}">Compte ${esc(topAcc)}</button>
-              <button type="button" class="button sm" data-suggest="Pourquoi ${esc(topTx)} ?">Dernière alerte</button>
+              <button type="button" class="button sm" data-suggest="Dresse une synthèse des alertes PaySim les plus critiques avec les comptes impliqués">Synthèse & comptes</button>
+              <button type="button" class="button sm" data-suggest="Analyse le profil de risque du compte ${esc(topAcc)}">Analyser ${esc(topAcc)}</button>
+              <button type="button" class="button sm" data-suggest="Explique pourquoi ${esc(topTx)} est suspecte et propose une observation d'enquête">Expliquer ${esc(shortId(topTx))}</button>
             </div>
             <form id="ask" class="chat-input">
-              <input name="question" maxlength="600" required placeholder="Question sur une alerte ou un compte…">
+              <input name="question" maxlength="600" required placeholder="Posez votre question à Gemini (comptes, transactions, alertes)…">
               <button class="button primary">Envoyer</button>
             </form>
           </section>
-          <section class="panel alive-item" style="align-self:start">
-            <div class="panel-header"><div><h2>Syntaxe reconnue</h2></div></div>
-            <div class="panel-body">
-              <div class="info-block">
-                <strong>Transactions</strong> : <span class="mono">${esc(shortId(topTx))}</span><br>
-                <strong>Comptes</strong> : <span class="mono">${esc(topAcc)}</span><br>
-                <strong>Bilan</strong> : <span class="mono">Synthèse des alertes</span>
+          <section class="panel assistant-side alive-item">
+            <div class="panel-header"><div><h2>Accès rapides comptes</h2><p class="subtitle">Cliquez pour explorer ou analyser</p></div></div>
+            <div class="panel-body" style="padding-top:4px">
+              <div class="ranked-list">
+                ${(stats.top_accounts || []).slice(0, 6).map(a => `<div class="ranked-item" style="gap:6px">
+                  <div class="ranked-top">
+                    <span class="ranked-name mono"><span class="dot ${a.alerts ? 'ELEVE' : 'TRANSFER'}"></span>${esc(a.account)}</span>
+                    <span class="ranked-nums">${a.operations} op.</span>
+                  </div>
+                  <div class="actions" style="gap:6px">
+                    <button type="button" class="button sm msg-chip" data-graph="${esc(a.account)}">${icon('graph')}Graphe</button>
+                    <button type="button" class="button sm msg-chip" data-suggest="Analyse le compte ${esc(a.account)}">${icon('chat')}Demander</button>
+                  </div>
+                </div>`).join('')}
               </div>
             </div>
           </section>
-        </div>`;
+        </div>
+      </div>`;
     }
 
     case 'notifications': {
@@ -1161,13 +1393,12 @@ function mountTraceBot() {
             <stop offset="100%" stop-color="#94a3b8"/>
           </linearGradient>
           <linearGradient id="roboCore" x1="34" y1="50" x2="62" y2="78" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#2563eb"/>
-            <stop offset="55%" stop-color="#7c3aed"/>
-            <stop offset="100%" stop-color="#f43f5e"/>
+            <stop offset="0%" stop-color="#1e3a8a"/>
+            <stop offset="100%" stop-color="#3b82f6"/>
           </linearGradient>
           <linearGradient id="roboVisor" x1="30" y1="24" x2="66" y2="44" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#0f172a"/>
-            <stop offset="100%" stop-color="#1e1b4b"/>
+            <stop offset="100%" stop-color="#1e3a8a"/>
           </linearGradient>
         </defs>
 
@@ -1178,7 +1409,7 @@ function mountTraceBot() {
         <g class="robo-body-float" id="robo-tilt-group">
           <!-- Antenna -->
           <line x1="48" y1="11" x2="48" y2="19" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>
-          <circle class="robo-antenna-tip" cx="48" cy="9" r="4.2" fill="#f43f5e"/>
+          <circle class="robo-antenna-tip" cx="48" cy="9" r="4.2" fill="#3b82f6"/>
           <circle cx="46.8" cy="7.8" r="1.3" fill="#ffffff" opacity="0.8"/>
 
           <!-- Waving Right Arm (viewer's right, raised and articulated) -->
@@ -1323,38 +1554,50 @@ function mountTraceBot() {
       });
     }
 
-    box.innerHTML = roboMessages.map(m =>
-      `<div class="message ${m.from === 'user' ? 'user' : ''}">${esc(m.text)}</div>`
+    box.innerHTML = roboMessages.map(m => m.from === 'user'
+      ? renderUserBubble(m.text)
+      : (m.typing
+          ? `<div class="message"><div class="msg-sender"><span class="dot live"></span>Trace-Bot · Gemini</div><div class="typing-dots"><i></i><i></i><i></i></div></div>`
+          : renderBotBubble(m.text))
     ).join('');
     box.scrollTop = box.scrollHeight;
 
     chips.innerHTML = user.role === 'admin'
       ? `<button type="button" class="button sm" data-robo-nav="imports">Import PaySim</button>
          <button type="button" class="button sm" data-robo-nav="settings">Seuil & audit</button>`
-      : `<button type="button" class="button sm" data-robo-ask="Synthèse des alertes">Synthèse</button>
+      : `<button type="button" class="button sm" data-robo-ask="Synthèse des alertes avec comptes principaux">Synthèse</button>
          <button type="button" class="button sm" data-robo-ask="Analyse le compte ${esc(topAcc)}">${esc(topAcc)}</button>
          <button type="button" class="button sm" data-robo-nav="assistant">Plein écran →</button>`;
   }
 
   async function askTraceBot(question) {
     if (!question) return;
-    roboMessages.push({ from: 'user', text: question });
+    roboMessages.push({ from: 'user', text: question }, { from: 'bot', typing: true, text: '' });
     renderRoboConversation();
+    positionDrawer();
+    const popTyping = () => {
+      const idx = roboMessages.findIndex(m => m.typing);
+      if (idx !== -1) roboMessages.splice(idx, 1);
+    };
     if (!user) {
+      popTyping();
       roboMessages.push({ from: 'bot', text: 'Connectez-vous d’abord pour interroger la base SQLite de votre agence.' });
       renderRoboConversation();
       return;
     }
     if (user.role === 'admin') {
       const s = cachedStats || await api('dashboard');
-      roboMessages.push({ from: 'bot', text: `Agence ${user.agency} : ${intFmt.format(s.transactions)} transactions chargées, ${intFmt.format(s.alerts)} alertes actives.` });
+      popTyping();
+      roboMessages.push({ from: 'bot', text: `Agence **${user.agency}** : **${intFmt.format(s.transactions)}** transactions chargées, **${intFmt.format(s.alerts)}** alertes actives.` });
       renderRoboConversation();
       return;
     }
     try {
       const res = await api('assistant/messages', { method: 'POST', json: { question } });
+      popTyping();
       roboMessages.push({ from: 'bot', text: res.answer });
     } catch (err) {
+      popTyping();
       roboMessages.push({ from: 'bot', text: err.message });
     }
     renderRoboConversation();
@@ -1486,7 +1729,16 @@ async function render() {
       activateScreenChoreography();
       bindReactiveChart();
       const msgBox = document.querySelector('#messages');
-      if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+      if (msgBox) {
+        window.scrollTo(0, 0);
+        msgBox.scrollTop = msgBox.scrollHeight;
+        document.querySelector('#ask input[name="question"]')?.focus();
+        if (pendingAssistantPrompt) {
+          const nextQ = pendingAssistantPrompt;
+          pendingAssistantPrompt = '';
+          sendAssistantPrompt(nextQ);
+        }
+      }
     }
   } catch (error) {
     if (version === revision) {
@@ -1586,6 +1838,11 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
   if (form.id === 'robo-form') return;
+  if (form.id === 'ask') {
+    const q = (new FormData(form).get('question') || '').trim();
+    if (q) await sendAssistantPrompt(q);
+    return;
+  }
   if (form.id === 'cmd-search') {
     const q = (new FormData(form).get('q') || '').trim();
     dialog.close();
@@ -1653,7 +1910,36 @@ document.addEventListener('submit', async event => {
 });
 
 document.addEventListener('click', async event => {
-  if (event.target.closest('#robo-dock') || event.target.closest('#robo-drawer')) {
+  // Clickable entity / action buttons inside ANY chat message (both full Assistant & Trace-Bot drawer)
+  const openTxBtn = event.target.closest('[data-open-tx]');
+  if (openTxBtn) {
+    await openTransactionFromChat(openTxBtn.dataset.openTx);
+    return;
+  }
+  const accTxBtn = event.target.closest('[data-account-tx]');
+  if (accTxBtn) {
+    document.querySelector('#robo-drawer')?.classList.remove('open');
+    document.querySelector('#robo-dock')?.classList.remove('drawer-open');
+    txQuery = accTxBtn.dataset.accountTx;
+    txType = '';
+    txRisk = '';
+    page = 1;
+    if (location.hash === '#transactions') await render();
+    else location.hash = 'transactions';
+    return;
+  }
+  const navJumpBtn = event.target.closest('[data-nav-jump]');
+  if (navJumpBtn) {
+    document.querySelector('#robo-drawer')?.classList.remove('open');
+    document.querySelector('#robo-dock')?.classList.remove('drawer-open');
+    location.hash = navJumpBtn.dataset.navJump;
+    return;
+  }
+  const graphJumpInDrawer = event.target.closest('#robo-drawer [data-graph], #robo-drawer [data-channel-jump]');
+  if (graphJumpInDrawer) {
+    document.querySelector('#robo-drawer')?.classList.remove('open');
+    document.querySelector('#robo-dock')?.classList.remove('drawer-open');
+  } else if (event.target.closest('#robo-dock') || event.target.closest('#robo-drawer')) {
     const fillBtn = event.target.closest('[data-fill-email]');
     if (fillBtn) {
       const inp = app.querySelector('#login input[name="email"]');
@@ -1750,11 +2036,11 @@ document.addEventListener('click', async event => {
     else if (button.id === 'reset-filter') { txQuery = ''; txRisk = ''; txType = ''; page = 1; await render(); }
     else if (button.dataset.alertStatus !== undefined) { alertStatusFilter = button.dataset.alertStatus; page = 1; await render(); }
     else if (button.dataset.suggest) {
-      await api('assistant/messages', { method: 'POST', json: { question: button.dataset.suggest } });
-      await render();
+      await sendAssistantPrompt(button.dataset.suggest);
     } else if (button.dataset.askAccount) {
-      await api('assistant/messages', { method: 'POST', json: { question: 'Analyse le compte ' + button.dataset.askAccount } });
-      location.hash = 'assistant';
+      pendingAssistantPrompt = 'Analyse le profil de risque du compte ' + button.dataset.askAccount;
+      if (location.hash === '#assistant') await render();
+      else location.hash = 'assistant';
     } else if (button.dataset.toggleUser) {
       await api('users/' + button.dataset.toggleUser, {
         method: 'PATCH',

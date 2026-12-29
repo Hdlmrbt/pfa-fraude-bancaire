@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from .db import audit, check_password, connection, hash_password, init_db
 from .investigation import detect, import_csv, timestamp
+from .llm import generate_fraud_answer
 from .load_paysim import find_paysim_file, load_into_db
 
 
@@ -30,8 +31,7 @@ async def lifespan(app):
 
 app = FastAPI(title="ScamTrace", version="0.1.0", lifespan=lifespan)
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
-PUBLIC_FILES = {"index.html","workspace.js","workspace.css","logo.svg","styles.css","scamtrace.css",
-                "demo.html","app.js"}
+PUBLIC_FILES = {"index.html","workspace.js","workspace.css","logo.svg","styles.css","scamtrace.css"}
 
 
 @app.get("/", include_in_schema=False)
@@ -419,34 +419,73 @@ def ask(body:Question,user=investigator):
         match=re.search(r"\b(?:TX|PS)-[\w-]+",body.question,re.I)
         acc_match=re.search(r"\b[CM]\d{4,}\b",body.question,re.I)
         ref=body.transaction_id or (match.group() if match else None)
+
+        # Build factual SQLite context for Gemini + fallback deterministic answer
+        stats=statistics(db,user["agency"])
+        recent_alerts=[decode_record(r) for r in many(db,ALERT+" ORDER BY r.score DESC,a.id DESC LIMIT 6",(user["agency"],))]
+        prior_history=many(db,"SELECT question,answer FROM exchanges WHERE author=? ORDER BY id DESC LIMIT 4",(user["id"],))
+        context={
+            "investigator":{"name":user["name"],"role":user["role"],"agency":user["agency"]},
+            "agency_summary":{
+                "transactions":stats["transactions"],
+                "analyzed":stats["analyzed"],
+                "alerts":stats["alerts"],
+                "flagged_amount_mad":round(stats["flagged_amount"],2),
+                "by_type":stats["by_type"],
+                "by_risk":stats["by_risk"],
+                "by_status":stats["by_status"],
+                "top_accounts":stats["top_accounts"][:5],
+            },
+            "top_open_alerts":recent_alerts,
+        }
+
         if ref:
             row=db.execute(TX+" AND t.ref=?",(user["agency"],ref)).fetchone()
             if row is None:
-                answer,ref="Transaction introuvable dans les données accessibles.",None
-            elif row["score"] is None:
-                answer=f"{ref} : analyse en attente."
+                fallback,ref="Transaction introuvable dans les données accessibles.",None
+                context["queried_transaction"]=None
             else:
-                reasons=", ".join(json.loads(row["reasons"])) or "aucun indicateur déclenché"
-                answer=f"{ref} ({row['type']} · {row['amount']:,.2f} MAD) : score {row['score']}/100, niveau {row['risk']}. Émetteur {row['source']} → Bénéficiaire {row['target']}. Indices : {reasons}."
+                tx_dict=decode_record(dict(row))
+                context["queried_transaction"]=tx_dict
+                if row["score"] is None:
+                    fallback=f"{ref} : analyse en attente."
+                else:
+                    reasons=", ".join(tx_dict["reasons"]) or "aucun indicateur déclenché"
+                    fallback=f"{ref} ({row['type']} · {row['amount']:,.2f} MAD) : score {row['score']}/100, niveau {row['risk']}. Émetteur {row['source']} → Bénéficiaire {row['target']}. Indices : {reasons}."
         elif acc_match:
             acc=acc_match.group().upper()
-            rows=many(db,TX+" AND (s.number=? OR d.number=?) ORDER BY t.occurred DESC LIMIT 200",(user["agency"],acc,acc))
+            rows=[decode_record(r) for r in many(db,TX+" AND (s.number=? OR d.number=?) ORDER BY t.occurred DESC LIMIT 200",(user["agency"],acc,acc))]
             if not rows:
-                answer,ref=f"Aucune opération trouvée pour le compte {acc}.",None
+                fallback,ref=f"Aucune opération trouvée pour le compte {acc}.",None
+                context["queried_account"]=None
             else:
                 inc=sum(r["amount"] for r in rows if r["target"]==acc)
                 out=sum(r["amount"] for r in rows if r["source"]==acc)
                 flg=sum(1 for r in rows if (r["score"] or 0)>=75)
-                answer=f"Compte {acc} : {len(rows)} opération(s) liée(s) · Flux entrants : {inc:,.2f} MAD · Flux sortants : {out:,.2f} MAD · Opérations à risque élevé : {flg}."
+                context["queried_account"]={
+                    "account":acc,"total_operations":len(rows),
+                    "incoming_mad":round(inc,2),"outgoing_mad":round(out,2),
+                    "high_risk_operations":flg,"sample_operations":rows[:10],
+                }
+                fallback=f"Compte {acc} : {len(rows)} opération(s) liée(s) · Flux entrants : {inc:,.2f} MAD · Flux sortants : {out:,.2f} MAD · Opérations à risque élevé : {flg}."
                 ref=acc
         elif any(word in body.question.lower() for word in ("alerte","synthèse","résumé","type","stat")):
-            data=statistics(db,user["agency"])
-            answer=f"{data['alerts']} alertes détectées sur {data['analyzed']} opérations analysées (volume signalé : {data['flagged_amount']:,.2f} MAD)."
+            fallback=f"{stats['alerts']} alertes détectées sur {stats['analyzed']} opérations analysées (volume signalé : {stats['flagged_amount']:,.2f} MAD)."
             ref="dashboard"
         else:
-            answer="Précisez un identifiant de transaction (PS-… / TX-…), un compte (ex. C985934102) ou demandez une synthèse des alertes."
+            fallback="Précisez un identifiant de transaction (PS-… / TX-…), un compte (ex. C985934102) ou demandez une synthèse des alertes."
+
+        llm_result=None
+        if not (ref is None and (match or acc_match)):
+            llm_result=generate_fraud_answer(body.question,context,prior_history)
+        if llm_result:
+            answer,model_used=llm_result
+            mode=f"gemini ({model_used})"
+        else:
+            answer,mode=fallback,"structured"
+
         db.execute("INSERT INTO exchanges(author,question,answer,reference) VALUES (?,?,?,?)",(user["id"],body.question,answer,ref))
-        return {"answer":answer,"reference":ref,"mode":"structured"}
+        return {"answer":answer,"reference":ref,"mode":mode}
 
 
 @app.get("/api/assistant/history")
