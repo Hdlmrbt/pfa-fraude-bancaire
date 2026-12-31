@@ -16,6 +16,8 @@ Règles strictes :
 5. Rappelle brièvement qu'un score élevé est une aide à la décision et que la qualification finale relève de l'analyste et du responsable d'agence."""
 
 GEMINI_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
 ]

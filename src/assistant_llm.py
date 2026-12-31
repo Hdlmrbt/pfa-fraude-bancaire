@@ -183,20 +183,65 @@ def answer_question(db, user: dict, question: str, transaction_id: str | None = 
         llm_txt = _call_optional_llm(question, facts)
         return (llm_txt or facts, f"account:{acc_num}", "llm-rag" if llm_txt else "structured-rag")
 
-    # ── F10.3 : Analyse temporelle conversationnelle ─────────────────────────
-    if any(w in q_low for w in ("24 heures", "24h", "période", "temporel", "augmentation", "fréquence", "actif")):
+    # ── F10.3 : Analyse temporelle conversationnelle (toute durée : Nh, N heures, N jours) ─
+    dur_match = re.search(r"\b(\d+)\s*(h|heure|heures|j|jour|jours)\b", q_low)
+    temporal_words = (
+        "activité", "activite", "période", "periode", "temporel", "augmentation",
+        "fréquence", "frequence", "actif", "dernier", "dernière", "derniere",
+        "heure", "jour", "tendance", "évolution", "evolution", "pic", "chronolog",
+    )
+    if dur_match or any(w in q_low for w in temporal_words):
+        latest_row = db.execute(
+            "SELECT max(occurred) AS latest FROM transactions WHERE agency=?", (agency,)
+        ).fetchone()
+        latest = latest_row["latest"] if latest_row else None
+        if not latest:
+            return ("Aucune transaction enregistrée pour effectuer une analyse temporelle.", "timeline", "structured-rag")
+
+        where_time = ""
+        params: list = [agency]
+        window_label = "sur l'ensemble de la période disponible"
+        if dur_match:
+            qty = max(1, int(dur_match.group(1)))
+            unit = dur_match.group(2)
+            from datetime import datetime, timedelta
+            delta = timedelta(days=qty) if unit.startswith("j") else timedelta(hours=qty)
+            cutoff = (datetime.fromisoformat(latest) - delta).isoformat(timespec="microseconds")
+            where_time = " AND t.occurred >= ?"
+            params.append(cutoff)
+            u_lbl = "jour(s)" if unit.startswith("j") else "heure(s)"
+            window_label = f"sur les {qty} dernier(s) {u_lbl} (jusqu'au {latest[:16]} UTC)"
+
+        summary_row = db.execute(
+            f"""SELECT count(*) AS total_tx, coalesce(sum(t.cents),0)/100.0 AS total_vol,
+                       count(a.id) AS total_alerts
+                FROM transactions t
+                LEFT JOIN results r ON r.tx=t.id AND r.model='baseline-v1'
+                LEFT JOIN alerts a ON a.result=r.id
+                WHERE t.agency=?{where_time}""",
+            params,
+        ).fetchone()
         top_accounts = db.execute(
-            """SELECT s.number AS account, count(*) AS cnt, sum(t.cents)/100.0 AS total
-               FROM transactions t JOIN accounts s ON s.id=t.source
-               WHERE t.agency=? GROUP BY s.number ORDER BY cnt DESC, total DESC LIMIT 5""",
-            (agency,),
+            f"""SELECT s.number AS account, count(*) AS cnt, sum(t.cents)/100.0 AS total
+                FROM transactions t JOIN accounts s ON s.id=t.source
+                WHERE t.agency=?{where_time}
+                GROUP BY s.number ORDER BY cnt DESC, total DESC LIMIT 5""",
+            params,
         ).fetchall()
         if not top_accounts:
-            return ("Aucune transaction enregistrée pour effectuer une analyse temporelle.", "timeline", "structured-rag")
+            return (
+                f"Aucune transaction enregistrée {window_label}.",
+                "timeline",
+                "structured-rag",
+            )
         listing = ", ".join(
-            f"{r['account']} ({r['cnt']} envois, {r['total']:,.2f} MAD)" for r in top_accounts
+            f"{r['account']} ({r['cnt']} envoi(s), {r['total']:,.2f} MAD)" for r in top_accounts
         )
-        facts = f"Comptes les plus actifs en émission dans votre agence : {listing}."
+        facts = (
+            f"Analyse temporelle {window_label} : {summary_row['total_tx']} transaction(s) pour "
+            f"{summary_row['total_vol']:,.2f} MAD ({summary_row['total_alerts']} alerte(s)). "
+            f"Comptes émetteurs les plus actifs : {listing}."
+        )
         llm_txt = _call_optional_llm(question, facts)
         return (llm_txt or facts, "timeline", "llm-rag" if llm_txt else "structured-rag")
 
