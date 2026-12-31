@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from .db import audit, check_password, connection, hash_password, init_db
 from .investigation import detect, import_csv, timestamp
-from .load_paysim import find_paysim_file, load_into_db
+from .load_paysim import bootstrap_workspace_if_empty, find_paysim_file, load_into_db
 from src.assistant_llm import answer_question
 from src.graph_analysis import analyze_graph_patterns
 from src.ml_engine import load_ml_artifact
@@ -28,13 +28,13 @@ from src.ml_engine import load_ml_artifact
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    bootstrap_workspace_if_empty()
     yield
 
 
 app = FastAPI(title="ScamTrace", version="0.1.0", lifespan=lifespan)
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
-PUBLIC_FILES = {"index.html","workspace.js","workspace.css","logo.svg","styles.css","scamtrace.css",
-                "demo.html","app.js"}
+PUBLIC_FILES = {"index.html","workspace.js","workspace.css","logo.svg","styles.css","scamtrace.css"}
 
 
 @app.get("/", include_in_schema=False)

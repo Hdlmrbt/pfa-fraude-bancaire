@@ -11,12 +11,25 @@ import json
 import os
 import re
 import urllib.request
+from pathlib import Path
 
 from .graph_analysis import analyze_graph_patterns
 
 
 def _call_optional_llm(question: str, context_facts: str) -> str | None:
-    """Interroge un LLM (ex. Ollama local ou API OpenAI-compatible) si configuré."""
+    """Interroge Gemini (si GEMINI_API_KEY configurée) ou un LLM local/OpenAI-compatible (SCAMTRACE_LLM_URL)."""
+    # En mode test unitaire isolé (SCAMTRACE_DB temporaire), rester déterministe sans appel réseau externe
+    db_override = os.environ.get("SCAMTRACE_DB", "")
+    is_temp_test = bool(db_override and ("Temp" in db_override or "tmp" in db_override or "test" in Path(db_override).name.lower()))
+    if not is_temp_test:
+        try:
+            from backend.llm import generate_fraud_answer
+            gem = generate_fraud_answer(question, {"authorized_facts": context_facts})
+            if gem:
+                return gem[0]
+        except Exception:
+            pass
+
     url = os.environ.get("SCAMTRACE_LLM_URL", "").strip()
     if not url:
         return None
@@ -218,10 +231,28 @@ def answer_question(db, user: dict, question: str, transaction_id: str | None = 
             (agency,),
         ).fetchall()
         status_txt = ", ".join(f"{r['status']} : {r['cnt']}" for r in by_status) or "aucune alerte active"
+        by_type = db.execute(
+            """SELECT t.kind AS type, count(*) AS cnt, count(a.id) AS alerts
+               FROM transactions t
+               LEFT JOIN results r ON t.id=r.tx AND r.model='baseline-v1'
+               LEFT JOIN alerts a ON a.result=r.id
+               WHERE t.agency=? GROUP BY t.kind ORDER BY cnt DESC""",
+            (agency,),
+        ).fetchall()
+        type_txt = ", ".join(f"{r['type']} ({r['cnt']} op., {r['alerts']} alertes)" for r in by_type)
+        top_accs = db.execute(
+            """SELECT a.number AS acc, count(al.id) AS alerts, count(t.id) AS ops
+               FROM accounts a JOIN transactions t ON (t.source=a.id OR t.target=a.id)
+               LEFT JOIN results r ON r.tx=t.id AND r.model='baseline-v1'
+               LEFT JOIN alerts al ON al.result=r.id
+               WHERE a.agency=? GROUP BY a.id ORDER BY alerts DESC, ops DESC LIMIT 4""",
+            (agency,),
+        ).fetchall()
+        acc_txt = ", ".join(f"{r['acc']} ({r['ops']} op., {r['alerts']} alertes)" for r in top_accs)
         facts = (
             f"{stats['alerts']} alertes pour {stats['analyzed']} opérations analysées "
             f"(sur {stats['transactions']} importées, montant signalé {stats['flagged_amount']:,.2f} MAD) "
-            f"dans votre agence. Répartition : {status_txt}."
+            f"dans votre agence. Statuts : {status_txt}. Canaux : {type_txt}. Comptes principaux : {acc_txt}."
         )
         llm_txt = _call_optional_llm(question, facts)
         return (llm_txt or facts, "dashboard", "llm-rag" if llm_txt else "structured-rag")

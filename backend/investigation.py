@@ -6,8 +6,11 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
-from src.features import build_realtime_feature_row
 from src.ml_engine import load_ml_artifact, predict_with_explanation
+try:
+    from src.features import build_realtime_feature_row
+except ImportError:
+    build_realtime_feature_row = None
 
 
 def timestamp(value):
@@ -162,7 +165,7 @@ def detect(db, agency):
                             (tx["id"], score, level, json.dumps(reasons, ensure_ascii=False))).lastrowid
         processed += 1
 
-        if ml_artifact is not None:
+        if ml_artifact is not None and build_realtime_feature_row is not None:
             s_id, d_id = tx["source"], tx["target"]
             amt_val = tx["cents"] / 100.0
             dt_obj = datetime.fromisoformat(occurred)

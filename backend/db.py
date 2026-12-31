@@ -7,12 +7,19 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+WORKFLOW_DB = ROOT.parent / "data" / "workflow.sqlite3"
 DEFAULT_DB = ROOT.parent / "data" / "scamtrace.sqlite3"
+
+
+def default_db_path() -> Path:
+    if os.environ.get("SCAMTRACE_DB"):
+        return Path(os.environ["SCAMTRACE_DB"])
+    return WORKFLOW_DB if WORKFLOW_DB.exists() else DEFAULT_DB
 
 
 @contextmanager
 def connection():
-    path = Path(os.environ.get("SCAMTRACE_DB", DEFAULT_DB))
+    path = default_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=15)
     db.row_factory = sqlite3.Row

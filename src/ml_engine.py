@@ -5,12 +5,6 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-import joblib
-import numpy as np
-import xgboost as xgb
-
-from .features import ALL_FEATURES, FEATURE_LABELS_FR
-
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "fraud_xgboost_v1.joblib"
 
 
@@ -19,13 +13,23 @@ def load_ml_artifact() -> dict | None:
     """Charge le modèle XGBoost pré-entraîné en mémoire sans réentraînement."""
     if not MODEL_PATH.exists():
         return None
-    return joblib.load(MODEL_PATH)
+    try:
+        import joblib
+        return joblib.load(MODEL_PATH)
+    except ImportError:
+        return None
 
 
 def predict_with_explanation(feature_row: dict[str, float]) -> dict | None:
     """Retourne la probabilité de fraude, le score 0-100 et les principaux motifs TreeSHAP."""
     artifact = load_ml_artifact()
     if artifact is None:
+        return None
+    try:
+        import numpy as np
+        import xgboost as xgb
+        from .features import FEATURE_LABELS_FR
+    except ImportError:
         return None
 
     model = artifact["model"]
