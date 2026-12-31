@@ -51,18 +51,27 @@ docs/          rapport LaTeX, slides, diagrammes
 - [ ] Frontend (dashboard, alertes, investigation)
 - [ ] Rapport et présentation
 
-## Front-end de démonstration
+## Front-end React + Vite
 
-Pour se connecter et tester le parcours CSV → détection → décision avec SQLite, utiliser le [tableau de bord connecté et son guide](frontend/README.md). FastAPI sert l’application sur le port 8000.
+Pour se connecter et tester le parcours CSV → détection → décision avec SQLite, utiliser le [tableau de bord React et son guide](frontend/README.md). FastAPI sert directement le build React compilé (`frontend/dist/`) sur `http://127.0.0.1:8000`.
 
-Une interface interactive en français est disponible dans `frontend/` : tableau de bord,
-transactions, graphe, analyse temporelle, alertes, assistant simulé et import CSV.
+Une interface monopage **React 19 + Vite 6** en français est disponible dans `frontend/` : tableau de bord, performance des modèles IA & TreeSHAP, transactions, graphe réseau, chronologie, alertes, assistant Gemini et import CSV.
 
 ```powershell
+# Démarrer le backend FastAPI (sert aussi le build React sur :8000)
+.\.venv\Scripts\python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000 --reload
+
+# Optionnel : serveur de développement Vite Hot-Reload sur :5173
 cd frontend
+npm install
 npm run dev
 ```
 
-Ouvrir http://127.0.0.1:5173. Aucun paquet npm à installer. Voir
-`frontend/README.md` pour les fonctionnalités et limites, et `docs/frontend-parcours.md`
-pour les parcours et les contrats API proposés à utiliser pendant la conception UML.
+Voir `frontend/README.md` pour l’architecture React & les protections de sécurité (anti-XSS JSX, cookies `HttpOnly; SameSite=Strict`, protection CSRF et en-têtes CSP), et `docs/frontend-parcours.md` pour les parcours et contrats API.
+
+confusion metrics
+menu model IA
+hyperparametres du model utilisé
+protection de base de donnnées contre ingestion sql
+feature extraction
+imbalance dataset

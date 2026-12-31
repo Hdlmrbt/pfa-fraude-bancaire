@@ -1,38 +1,34 @@
-# ScamTrace — Interface web
+# ScamTrace — Interface Web React (React 19 + Vite 6)
 
-L’interface s’inspire de [BankDash par Seju](https://www.figma.com/community/file/1323695683687017923).
-Les écrans de référence et le logo sont dans [ScamTrace sur Figma](https://www.figma.com/design/Jp0HvmL57vB8Jw15mzDr5i).
+Application monopage (**SPA React + Vite**) en français pour la supervision antifraude bancaire PaySim, connectée à l’API FastAPI.
 
-Application web en français, en HTML, CSS et JavaScript natif. Aucune dépendance npm à installer. Node.js 20 ou supérieur suffit pour le serveur local.
+## Architecture & Sécurité Frontend
 
-## Tableau de bord connecté
+- **React 19 + JSX strict (Anti-XSS)** : rendu intégralement déclaratif via le Virtual DOM React (`frontend/src/components/*.jsx`) avec **zéro** utilisation de `innerHTML` ou `dangerouslySetInnerHTML`, éliminant les injections DOM XSS sur les transactions, commentaires d’enquête et réponses LLM Gemini.
+- **Sessions `HttpOnly` + Protection CSRF** : le jeton de session est stocké dans un cookie `HttpOnly; SameSite=Strict` (`scamtrace_session`, inaccessible au JavaScript et absent de `localStorage`/`sessionStorage`), accompagné de l’en-tête anti-CSRF `X-Requested-With: ScamTrace-React`.
+- **En-têtes de sécurité HTTP (OWASP)** : `Content-Security-Policy` stricte (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` et `Referrer-Policy`.
 
-FastAPI sert directement l’interface sur http://127.0.0.1:8000. Installer Python et les dépendances selon le [guide backend](../backend/README.md). Pour préparer une agence fictive et ses trois utilisateurs depuis la racine du projet :
+## Exécution rapide (Backend + Build React intégré)
+
+Le bundle React précompilé dans `frontend/dist/` est servi automatiquement par FastAPI sur `http://127.0.0.1:8000` :
 
 ```powershell
-$env:SCAMTRACE_DB = Join-Path $PWD 'data/workflow.sqlite3'
-.\.venv\Scripts\python -m backend.demo_accounts
 .\.venv\Scripts\python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
 ```
 
-Exécuter la création des comptes une seule fois. Les identifiants générés se trouvent dans `data/workflow.logins.txt`, exclu de Git et des fichiers servis par HTTP. Pour redémarrer, réutiliser le même chemin de base et la commande Uvicorn.
+## Développement Frontend avec Vite (Hot Reload)
 
-1. Administrateur : se connecter, choisir un CSV ou « Importer l’exemple », puis se déconnecter.
-2. Analyste : lancer la détection depuis la vue d’ensemble, examiner TX-3, choisir « En cours », ajouter une observation et enregistrer.
-3. Responsable : ouvrir le dossier, le confirmer, puis le rouvrir pour le clôturer. L’historique conserve chaque décision.
-
-Le serveur fixe le rôle et l’agence. L’espace connecté affiche les données SQLite, y compris les alertes et les notifications simulées. Le jeton de session est conservé dans l’onglet et révoqué à la déconnexion.
-
-## Serveur de développement facultatif
-
-Depuis la racine du projet :
+Pour modifier les composants React dans `frontend/src/` avec rechargement à chaud sur `http://127.0.0.1:5173` (proxy automatique `/api` vers `:8000`) :
 
 ```powershell
 cd frontend
+npm install
 npm run dev
 ```
 
-Ouvrir http://127.0.0.1:5173. Ce serveur relaie les appels API vers FastAPI sur le port 8000. Vérification de syntaxe : `npm run check`.
+Pour recompiler le bundle de production servi par FastAPI :
 
-Les polices Google Fonts sont facultatives : en l'absence de réseau, une police système est utilisée.
-
+```powershell
+cd frontend
+npm run build
+```

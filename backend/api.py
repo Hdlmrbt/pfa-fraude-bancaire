@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
@@ -32,21 +32,58 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="ScamTrace", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ScamTrace", version="0.2.0", lifespan=lifespan)
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
-PUBLIC_FILES = {"index.html","workspace.js","workspace.css","logo.svg","styles.css","scamtrace.css"}
+FRONTEND_DIST = FRONTEND / "dist"
+SESSION_COOKIE = "scamtrace_session"
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "img-src 'self' data: blob:; "
+            "connect-src 'self'; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'",
+        )
+    return response
 
 
 @app.get("/", include_in_schema=False)
 def frontend_home():
+    dist_index = FRONTEND_DIST / "index.html"
+    if dist_index.is_file():
+        return FileResponse(dist_index)
     return FileResponse(FRONTEND / "index.html")
 
 
-@app.get("/{asset}", include_in_schema=False)
-def frontend_asset(asset: str):
-    if asset not in PUBLIC_FILES:
+@app.get("/logo.svg", include_in_schema=False)
+def frontend_logo():
+    for candidate in (FRONTEND_DIST / "logo.svg", FRONTEND / "public" / "logo.svg", FRONTEND / "logo.svg"):
+        if candidate.is_file():
+            return FileResponse(candidate)
+    raise HTTPException(404)
+
+
+@app.get("/assets/{asset_name}", include_in_schema=False)
+def frontend_dist_asset(asset_name: str):
+    assets_root = (FRONTEND_DIST / "assets").resolve()
+    target = (assets_root / asset_name).resolve()
+    if not target.is_relative_to(assets_root) or not target.is_file():
         raise HTTPException(404)
-    return FileResponse(FRONTEND / asset)
+    return FileResponse(target)
 
 bearer = HTTPBearer(auto_error=False)
 Role = Literal["admin", "analyst", "manager"]
@@ -100,10 +137,17 @@ def many(db, query, params):
     return [dict(r) for r in db.execute(query,params)]
 
 
-def current(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+def current(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    raw_token = credentials.credentials if credentials else None
+    if not raw_token:
+        cookie_token = request.cookies.get(SESSION_COOKIE)
+        if cookie_token:
+            if request.method not in {"GET", "HEAD", "OPTIONS"} and request.headers.get("x-requested-with") != "ScamTrace-React":
+                raise HTTPException(403, "Requête cross-site bloquée (CSRF)")
+            raw_token = cookie_token
     with connection() as db:
-        row = credentials and db.execute("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
-            WHERE digest=? AND expires>? AND active=1""",(digest(credentials.credentials),int(time.time()))).fetchone()
+        row = raw_token and db.execute("""SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
+            WHERE digest=? AND expires>? AND active=1""",(digest(raw_token),int(time.time()))).fetchone()
     if not row:
         raise HTTPException(401,"Session invalide",headers={"WWW-Authenticate":"Bearer"})
     return {k:row[k] for k in PUBLIC.split(",")}
@@ -124,7 +168,7 @@ manager = roles("manager")
 
 
 @app.post("/api/auth/login")
-def login(body: Login):
+def login(body: Login, request: Request, response: Response):
     with connection() as db:
         user = db.execute("SELECT * FROM users WHERE email=? AND active=1",(body.email.strip(),)).fetchone()
         if not user or not check_password(body.password.get_secret_value(),user["password_hash"]):
@@ -132,6 +176,16 @@ def login(body: Login):
         token = secrets.token_urlsafe(32)
         db.execute("INSERT INTO sessions VALUES (?,?,?)",(digest(token),user["id"],int(time.time())+28800))
         audit(db,user["id"],"login")
+        if request.headers.get("x-cookie-session") == "1":
+            response.set_cookie(
+                key=SESSION_COOKIE,
+                value=token,
+                max_age=28800,
+                httponly=True,
+                samesite="strict",
+                secure=request.url.scheme == "https",
+                path="/api",
+            )
         return {"access_token":token,"token_type":"bearer","expires_in":28800}
 
 
@@ -141,10 +195,13 @@ def me(user=Depends(current)):
 
 
 @app.post("/api/auth/logout")
-def logout(user=Depends(current), credentials=Depends(bearer)):
+def logout(request: Request, response: Response, user=Depends(current), credentials=Depends(bearer)):
+    raw_token = (credentials.credentials if credentials else None) or request.cookies.get(SESSION_COOKIE)
     with connection() as db:
-        db.execute("DELETE FROM sessions WHERE digest=?",(digest(credentials.credentials),))
+        if raw_token:
+            db.execute("DELETE FROM sessions WHERE digest=?",(digest(raw_token),))
         audit(db,user["id"],"logout")
+    response.delete_cookie(key=SESSION_COOKIE, path="/api")
     return {"logged_out":True}
 
 
