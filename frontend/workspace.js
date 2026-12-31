@@ -96,6 +96,8 @@ let alertStatusFilter = '';
 let selectedAccount = '';
 let graphRiskOnly = false;
 let chartMetric = 'count';
+let selectedModelKey = 'xgboost_fused';
+let cachedModelsInfo = null;
 let hiddenSeries = new Set();
 let cachedStats = null;
 let lastExportRows = [];
@@ -869,6 +871,197 @@ function renderGraphSvg(center, edges) {
   <div class="chart-tooltip" id="graph-tooltip"></div>`;
 }
 
+const MODEL_CATALOG = {
+  xgboost_fused: {
+    title: 'XGBoost Hybride (Tx + Temporel + Graphe)',
+    short: 'XGBoost Hybride',
+    badge: 'Modèle IA retenu',
+    pillCls: 'safe',
+    note: 'Fusionne 28 variables strictement causales (montants, soldes initiaux, vélocité horaire et degrés de graphe entrant/sortant) avec explicabilité locale TreeSHAP. +7,37 pts de rappel vs XGBoost transactionnel seul.'
+  },
+  random_forest: {
+    title: 'Random Forest (Ensemble d’arbres)',
+    short: 'Random Forest',
+    badge: 'Benchmark supervisé',
+    pillCls: 'safe',
+    note: 'Forêt aléatoire évaluée sur le même découpage temporel PaySim (918 617 opérations de test, step ≥ 379). Très haute précision mais latence d’inférence 3,4× supérieure à XGBoost.'
+  },
+  xgboost_tx_only: {
+    title: 'XGBoost (Transactionnel seul — Ablation)',
+    short: 'XGBoost Tx seul',
+    badge: 'Étude d’ablation',
+    pillCls: 'warn',
+    note: 'Entraîné uniquement sur les variables de la transaction isolée (sans historique temporel ni topologie de graphe), démontrant l’apport décisif du graphe sur le rappel (77,28 % → 84,65 %).'
+  },
+  logistic_regression: {
+    title: 'Régression Logistique (Linéaire pondérée)',
+    short: 'Rég. Logistique',
+    badge: 'Référence linéaire',
+    pillCls: 'warn',
+    note: 'Modèle linéaire de référence avec pondération des classes déséquilibrées. Génère davantage de fausses alertes (511 FP contre 34 FP pour XGBoost Hybride).'
+  },
+  baseline_v1: {
+    title: 'Moteur de règles métier (baseline-v1)',
+    short: 'Règles métier',
+    badge: 'Règles temps réel',
+    pillCls: 'warn',
+    note: 'Règles déterministes explicables en agence (montant ≥ 50 000 MAD, ≥ 3 envois/h, concentration ≥ 2 émetteurs/h, vidage de solde émetteur et écart bénéficiaire).'
+  }
+};
+
+const SHAP_LABELS_FR = {
+  amount_to_oldbalance_ratio: 'Ratio montant / solde initial émetteur',
+  is_full_balance_attempt: 'Tentative de vidage intégral du compte',
+  is_payment: 'Canal PAYMENT (marchand)',
+  is_cash_in: 'Canal CASH_IN (approvisionnement)',
+  oldbalanceOrg: 'Solde initial du compte émetteur',
+  oldbalanceDest: 'Solde initial du compte bénéficiaire',
+  is_cash_out: 'Canal CASH_OUT (retrait rapide)',
+  amount: 'Montant brut de la transaction',
+  hour_of_day: 'Heure de l’opération (cycle temporel)',
+  dest_is_merchant: 'Statut marchand du destinataire (M…)',
+  is_transfer: 'Canal TRANSFER (virement inter-comptes)',
+  time_since_last_dest_tx: 'Délai depuis dernier flux bénéficiaire'
+};
+
+function buildModelPerformanceSection(modelsInfo) {
+  const bench = modelsInfo?.benchmark;
+  if (!bench || !bench.models) return '';
+  const models = bench.models;
+  const order = ['xgboost_fused', 'random_forest', 'xgboost_tx_only', 'logistic_regression', 'baseline_v1'].filter(k => models[k]);
+  if (!models[selectedModelKey]) selectedModelKey = order[0] || 'xgboost_fused';
+
+  const m = models[selectedModelKey];
+  const meta = MODEL_CATALOG[selectedModelKey] || { title: selectedModelKey, short: selectedModelKey, badge: 'Modèle', pillCls: 'safe', note: '' };
+  const pct = v => (Number(v || 0) * 100).toFixed(2) + ' %';
+  const pctNum = v => Math.min(100, Math.max(2, Number(v || 0) * 100));
+  const cm = m.confusion || { tp: 0, fp: 0, tn: 0, fn: 0 };
+  const hp = bench.best_hyperparams || {};
+  const split = bench.split || {};
+
+  const fprPct = (cm.fp / Math.max(1, cm.fp + cm.tn)) * 100;
+  const maxFp = Math.max(1, ...order.map(k => models[k]?.confusion?.fp || 0));
+  const fprBarWidth = Math.min(100, Math.max(2, ((cm.fp || 0) / maxFp) * 100));
+  const shapEntries = Object.entries(bench.top_shap_features || {}).slice(0, 7);
+  const maxShap = Math.max(0.01, ...shapEntries.map(([, v]) => Number(v)));
+
+  const gauges = [
+    ['Précision (Precision)', m.precision, 'TRANSFER'],
+    ['Rappel (Recall)', m.recall, 'CASH_IN'],
+    ['Score F1', m.f1, 'PAYMENT'],
+    ['AUC-PR (Classes déséquilibrées)', m.auc_pr, 'TRANSFER'],
+    ['ROC-AUC', m.roc_auc, 'PAYMENT']
+  ];
+
+  return `
+    <div class="panel-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2>Performance & explicabilité des modèles IA</h2>
+          <span class="trust-pill ${esc(meta.pillCls)}">${esc(meta.badge)}</span>
+        </div>
+        <p class="subtitle">${esc(bench.dataset || 'Benchmark PaySim')} · Test : ${intFmt.format(split.test?.rows || 918617)} transactions (${intFmt.format(split.test?.frauds || 4006)} fraudes réelles)</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Sélection du modèle">
+        ${order.map(k => `<button type="button" class="${k === selectedModelKey ? 'active' : ''}" data-select-model="${esc(k)}">${esc(MODEL_CATALOG[k]?.short || k)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="model-studio-grid">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <h3>${esc(meta.title)}</h3>
+          <span class="mono subtitle">Seuil optimal : ${esc(m.threshold)} · Latence : ${(Number(m.infer_ms_per_tx || 0) * 1000).toFixed(1)} µs/tx</span>
+        </div>
+
+        <div class="metric-bars-grid">
+          ${gauges.map(([lbl, val, barCls]) => `
+            <div class="metric-gauge">
+              <div class="metric-gauge-top"><span>${esc(lbl)}</span><strong>${pct(val)}</strong></div>
+              <div class="thin-rail"><div class="thin-fill ${barCls}" style="width:${pctNum(val)}%"></div></div>
+            </div>`).join('')}
+          <div class="metric-gauge">
+            <div class="metric-gauge-top"><span>Taux de fausses alertes (FPR)</span><strong>${fprPct.toFixed(4)} %</strong></div>
+            <div class="thin-rail"><div class="thin-fill PAYMENT" style="width:${fprBarWidth}%"></div></div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:8px">Matrice de confusion (jeu de test temporel · step ≥ ${esc(split.test?.step_min || 379)})</h3>
+        <div class="cm-grid">
+          <div class="cm-cell">
+            <div class="cm-cell-head"><span>Vrais Positifs (VP · Fraudes détectées)</span><span class="trust-pill safe">Interceptées</span></div>
+            <strong>${intFmt.format(cm.tp)}</strong>
+          </div>
+          <div class="cm-cell">
+            <div class="cm-cell-head"><span>Faux Positifs (FP · Fausses alertes)</span><span class="trust-pill warn">À vérifier</span></div>
+            <strong>${intFmt.format(cm.fp)}</strong>
+          </div>
+          <div class="cm-cell">
+            <div class="cm-cell-head"><span>Faux Négatifs (FN · Fraudes manquées)</span><span class="trust-pill fraud">Risque résiduel</span></div>
+            <strong>${intFmt.format(cm.fn)}</strong>
+          </div>
+          <div class="cm-cell">
+            <div class="cm-cell-head"><span>Vrais Négatifs (VN · Flux légitimes)</span><span class="trust-pill safe">Sûr</span></div>
+            <strong>${intFmt.format(cm.tn)}</strong>
+          </div>
+        </div>
+
+        <div class="protocol-meta">
+          <div><strong>Architecture & protocole :</strong> ${esc(meta.note)}<br>
+          <span class="mono">Train : ${intFmt.format(split.train?.rows || 0)} · Val : ${intFmt.format(split.val?.rows || 0)} · Test : ${intFmt.format(split.test?.rows || 0)} · Hyperparamètres XGBoost : max_depth=${esc(hp.max_depth)}, lr=${esc(hp.learning_rate)}, λ=${esc(hp.reg_lambda)}, iter=${esc(hp.best_iteration)}</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <h3 style="margin-bottom:4px">Variables les plus déterminantes (TreeSHAP)</h3>
+          <p class="subtitle" style="margin:0 0 10px">Impact moyen |SHAP| sur le score de fraude XGBoost</p>
+          <div class="ranked-list">
+            ${shapEntries.map(([feat, val]) => `
+              <div class="ranked-item" style="padding:7px 10px;gap:5px">
+                <div class="ranked-top">
+                  <span class="ranked-name" style="font-size:12.5px">${esc(SHAP_LABELS_FR[feat] || feat)}</span>
+                  <span class="ranked-nums">+${Number(val).toFixed(2)}</span>
+                </div>
+                <div class="thin-rail"><div class="thin-fill TRANSFER" style="width:${Math.max(5, (Number(val) / maxShap) * 100)}%"></div></div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Modèle évalué (cliquer pour inspecter)</th>
+            <th class="num-col">Précision</th>
+            <th class="num-col">Rappel</th>
+            <th class="num-col">Score F1</th>
+            <th class="num-col">AUC-PR</th>
+            <th class="num-col">ROC-AUC</th>
+            <th class="num-col">Faux Positifs</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${order.map(k => {
+            const row = models[k];
+            const cat = MODEL_CATALOG[k] || { title: k };
+            return `<tr class="model-bench-row ${k === selectedModelKey ? 'selected' : ''}" data-select-model="${esc(k)}">
+              <td class="cell-primary">${esc(cat.title)} ${k === 'xgboost_fused' ? '<span class="trust-pill safe" style="margin-left:6px">Retenu</span>' : ''}</td>
+              <td class="num-col mono">${pct(row.precision)}</td>
+              <td class="num-col mono">${pct(row.recall)}</td>
+              <td class="num-col mono cell-primary">${pct(row.f1)}</td>
+              <td class="num-col mono">${pct(row.auc_pr)}</td>
+              <td class="num-col mono">${pct(row.roc_auc)}</td>
+              <td class="num-col mono">${intFmt.format(row.confusion?.fp ?? 0)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
 function downloadCsv(rows, filename) {
   if (!rows || !rows.length) { message('Aucune ligne à exporter'); return; }
   const keys = Object.keys(rows[0]).filter(k => typeof rows[0][k] !== 'object');
@@ -891,7 +1084,11 @@ async function content(route) {
       const detectBtn = user.role === 'analyst' ? `<button type="button" id="detect" class="button primary">${icon('shield')}Lancer la détection</button>` : '';
       const adminBtn = user.role === 'admin' ? `<button type="button" id="load-paysim" class="button primary">${icon('upload')}Actualiser PaySim (5 000)</button>` : '';
       const periodText = stats.by_day?.length ? `${stats.by_day[0].day.slice(5)} → ${stats.by_day[stats.by_day.length - 1].day.slice(5)}` : 'Agence ' + user.agency;
-      const alerts = user.role === 'admin' ? [] : await api('alerts?page=1');
+      const [alerts, modelsInfo] = await Promise.all([
+        user.role === 'admin' ? Promise.resolve([]) : api('alerts?page=1'),
+        api('models').catch(() => null)
+      ]);
+      cachedModelsInfo = modelsInfo;
 
       return `
         ${heading('Novembre 2026', periodText, `${detectBtn}${adminBtn}<button type="button" class="button" id="export-btn">${icon('download')}Exporter</button>`)}
@@ -900,6 +1097,7 @@ async function content(route) {
           <section class="panel alive-item" id="main-chart-panel">${buildMultiSeriesChart(stats)}</section>
           ${channelSidebarCard(stats)}
         </div>
+        ${user.role !== 'admin' && modelsInfo?.benchmark ? `<section class="panel alive-item" id="model-studio-panel" style="margin-bottom:20px">${buildModelPerformanceSection(modelsInfo)}</section>` : ''}
         ${user.role === 'admin' ? `
           <section class="panel alive-item">
             <div class="panel-header">
@@ -1958,6 +2156,15 @@ document.addEventListener('click', async event => {
     const prev = copyBtn.textContent;
     copyBtn.textContent = '✓ Copié';
     setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = prev; }, 1100);
+    return;
+  }
+  const modelSel = event.target.closest('[data-select-model]');
+  if (modelSel) {
+    selectedModelKey = modelSel.dataset.selectModel;
+    const panel = document.querySelector('#model-studio-panel');
+    if (panel && cachedModelsInfo) {
+      panel.innerHTML = buildModelPerformanceSection(cachedModelsInfo);
+    }
     return;
   }
   const nodeEl = event.target.closest('[data-account-node]');
