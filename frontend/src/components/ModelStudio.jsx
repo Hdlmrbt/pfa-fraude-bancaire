@@ -53,17 +53,20 @@ export function ModelStudio({ modelsInfo }) {
             {bench.dataset || 'Benchmark PaySim'} · Test : {intFmt.format(split.test?.rows || 918617)} transactions ({intFmt.format(split.test?.frauds || 4006)} fraudes réelles)
           </p>
         </div>
-        <div className="seg" role="tablist" aria-label="Sélection du modèle">
-          {order.map(k => (
-            <button
-              key={k}
-              type="button"
-              className={k === activeKey ? 'active' : ''}
-              onClick={() => setSelectedKey(k)}
-            >
-              {MODEL_CATALOG[k]?.short || k}
-            </button>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="seg" role="tablist" aria-label="Sélection du modèle">
+            {order.map(k => (
+              <button
+                key={k}
+                type="button"
+                className={k === activeKey ? 'active' : ''}
+                onClick={() => setSelectedKey(k)}
+              >
+                {MODEL_CATALOG[k]?.short || k}
+              </button>
+            ))}
+          </div>
+          <a className="button sm" href="#models">Graphiques IA →</a>
         </div>
       </div>
 

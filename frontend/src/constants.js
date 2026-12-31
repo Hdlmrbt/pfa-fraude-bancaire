@@ -22,7 +22,8 @@ export const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
   sun: 'M12 3v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
-  pin: 'M9 4v6l-2 4v2h10v-2l-2-4V4M12 16v5M8 4h8'
+  pin: 'M9 4v6l-2 4v2h10v-2l-2-4V4M12 16v5M8 4h8',
+  cpu: 'M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm2.5 4.5h5v5h-5z'
 };
 
 export const SERIES_META = [
@@ -49,6 +50,7 @@ export const STATES = {
 
 export const NAV_META = {
   dashboard: ['Vue d’ensemble', 'dashboard'],
+  models: ['Modèle IA', 'cpu'],
   alerts: ['Alertes', 'alert'],
   transactions: ['Transactions', 'transactions'],
   graph: ['Graphe réseau', 'graph'],
@@ -62,8 +64,8 @@ export const NAV_META = {
 };
 
 export function allowedRoutes(role) {
-  if (role === 'admin') return ['dashboard', 'imports', 'users', 'settings'];
-  const list = ['dashboard', 'alerts', 'transactions', 'graph', 'temporal', 'assistant', 'notifications'];
+  if (role === 'admin') return ['dashboard', 'models', 'imports', 'users', 'settings'];
+  const list = ['dashboard', 'models', 'alerts', 'transactions', 'graph', 'temporal', 'assistant', 'notifications'];
   if (role === 'manager') list.push('reports');
   return list;
 }

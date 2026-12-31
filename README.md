@@ -75,3 +75,7 @@ hyperparametres du model utilisé
 protection de base de donnnées contre ingestion sql
 feature extraction
 imbalance dataset
+
+si un compte est detecte qu'il ya une fraud on doit envoyé un message au client , mais pour faire ca on peut pas cree une interface client , seulement un envoie mail pour que le prof voit l'email de confirmation envoyé lors de detection d'une fraud .
+donc tu ajoute un button dans l'administrateur pour charger des lignes de fraud et l'envoie de mail a moumniilyas6@gmail.com
+et une gestion d'erreur si on click sur chargée 5000 operatinons pour q'on ne spam pas le mail .

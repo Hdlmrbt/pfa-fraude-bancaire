@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, setMemoryToken, setUnauthorizedHandler } from './api';
+import { AiModelsPage } from './components/AiModelsPage';
 import { AssistantView } from './components/AssistantView';
 import { LoginView } from './components/LoginView';
 import { CaseModal, CommandPalette } from './components/Modals';
@@ -294,6 +295,9 @@ export default function App() {
                     onJumpRisk={jumpRisk}
                     onMessage={showMessage}
                   />
+                )}
+                {activeRoute === 'models' && (
+                  <AiModelsPage onMessage={showMessage} />
                 )}
                 {activeRoute === 'alerts' && (
                   <AlertsView
